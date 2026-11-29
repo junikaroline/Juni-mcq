@@ -1,0 +1,40 @@
+{
+ "subjects": [
+  {
+   "id": "anatomy",
+   "name": "Anatomy",
+   "color": "#b3263e",
+   "blurb": "Nerves, arteries, veins and lymph, in RSU Latin terminology.",
+   "exams": []
+  },
+  {
+   "id": "histology",
+   "name": "Histology",
+   "color": "#c26a1a",
+   "blurb": "Tissues and organs under the microscope.",
+   "exams": []
+  },
+  {
+   "id": "genetics",
+   "name": "Medical Genetics",
+   "color": "#7a4bb3",
+   "blurb": "Inheritance, genetic terms, diseases, risk and pedigrees.",
+   "exams": []
+  },
+  {
+   "id": "physiology",
+   "name": "Physiology",
+   "color": "#2f6db3",
+   "blurb": "How cells, nerves and muscles work.",
+   "exams": []
+  },
+  {
+   "id": "biochemistry",
+   "name": "Biochemistry",
+   "color": "#2a8a6a",
+   "blurb": "Metabolism, enzymes and the molecules of life.",
+   "exams": []
+  }
+ ],
+ "imgs": {}
+}
