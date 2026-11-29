@@ -434,7 +434,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
       <section class="hero" style="padding-bottom:6px"><span class="eyebrow">Your progress</span><h1 style="font-size:clamp(2.4rem,7vw,3.8rem)">Statistics</h1>
       <p>Everything here is counted in this browser. Green means fully correct, red means answered but not fully correct.</p></section>
       <div class="st-grid">
-        <div class="st-tile"><b>${st.done}</b><span>questions answered</span></div>
+        <div class="st-tile"><b>${st.done}</b><span>question${st.done === 1 ? "" : "s"} answered</span></div>
         <div class="st-tile"><b>${acc}</b><span>fully correct</span></div>
         <div class="st-tile"><b>${st.total - st.done}</b><span>still to do</span></div>
         <div class="st-tile"><b>${streak}</b><span>day${streak === 1 ? "" : "s"} in a row</span></div>
