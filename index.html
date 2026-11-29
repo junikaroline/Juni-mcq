@@ -229,6 +229,40 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   .card.flash { animation: flash .5s ease; }
   @keyframes flash { from { transform: scale(.99); } to { transform: none; } }
 }
+.quote { margin: 4px 0 18px; padding: 18px 22px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 6px; position: relative; }
+.quote .qk { font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--artery); }
+.quote blockquote { margin: 0; font-family: var(--display); font-size: clamp(1.35rem, 3.6vw, 1.8rem); line-height: 1.2; }
+.quote cite { font-style: normal; color: var(--muted); font-size: .88rem; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 22px; }
+.st-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.st-tile b { display: block; font-family: var(--display); font-weight: 400; font-size: 2.1rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.st-tile span { font-size: .78rem; color: var(--muted); font-weight: 600; }
+.st-subj { background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--c); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
+.st-subj h3 { margin: 0 0 2px; font-family: var(--display); font-weight: 400; font-size: 1.5rem; }
+.st-row { display: grid; grid-template-columns: minmax(110px, 1.2fr) 3fr auto; gap: 10px; align-items: center; font-size: .86rem; padding: 5px 0; }
+.st-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-bar { height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; display: flex; }
+.st-bar i { display: block; height: 100%; }
+.st-num { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); margin: 0 0 12px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 150px; margin: 8px 0 4px; }
+.week div { display: grid; gap: 4px; align-items: end; justify-items: center; height: 100%; grid-template-rows: auto 1fr auto; }
+.week .v { font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.week .col { width: 100%; max-width: 38px; border-radius: 6px 6px 2px 2px; background: var(--artery); align-self: end; min-height: 2px; }
+.week .d { font-size: .72rem; color: var(--muted); font-weight: 700; }
+.timer-fab { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); padding: 12px 16px; font: 700 .95rem var(--body); box-shadow: var(--shadow); cursor: pointer; display: flex; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+.timer-fab.running { background: var(--artery); color: #fff; }
+.timer-fab.ring { animation: ring .6s ease-in-out infinite alternate; }
+@keyframes ring { from { transform: scale(1); } to { transform: scale(1.08); } }
+.timer-panel { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(74px + env(safe-area-inset-bottom, 0px)); z-index: 30; width: min(320px, calc(100vw - 32px)); background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.22); display: grid; gap: 12px; }
+.timer-panel[hidden] { display: none; }
+.timer-panel .big { font-family: var(--display); font-size: 3.2rem; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.timer-panel .presets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.timer-panel .row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.timer-panel input[type=number] { width: 80px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; text-align: center; }
+.timer-panel small { color: var(--muted); text-align: center; }
+@media (max-width: 640px) { .st-row { grid-template-columns: 1fr auto; } .st-row .st-bar { grid-column: 1 / -1; grid-row: 2; } }
 </style>
 
 <header class="top"><div class="wrap">
@@ -236,6 +270,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   <nav class="nav">
     <span class="sync" id="sync"><i></i><span id="sync-t">Questions on this device</span></span>
     <button class="btn ghost small" id="nav-home">Subjects</button>
+    <button class="btn ghost small" id="nav-stats">Statistics</button>
     <a class="btn small" id="nav-gen" href="https://claude.ai/artifact/2yckUd15nrNh357R7fgBUy" target="_blank" rel="noopener" style="text-decoration:none">✦ Notes to MCQ</a>
     <button class="btn primary small" id="nav-add">+ Add a question</button>
   </nav>
@@ -260,6 +295,9 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   let ui = Object.assign({ topic: {}, filter: "all" }, load(KEY + "-ui", {}));
   let localQs = load(KEY + "-localqs", []);
   let localSubjects = load(KEY + "-localsubjects", []);
+  let subjEdits = load(KEY + "-subjedits", {}); // per-browser renames, colours and deletions of subjects
+  const saveSubjEdits = () => store(KEY + "-subjedits", subjEdits);
+  let editing = null; // question being edited in the form
   const saveProgress = () => store(KEY + "-progress", progress);
   const saveUi = () => store(KEY + "-ui", ui);
   const saveLocal = () => { store(KEY + "-localqs", localQs); store(KEY + "-localsubjects", localSubjects); };
@@ -275,7 +313,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     const subjMap = new Map();
     SUBJECTS = [];
     QMAP = {};
-    const addSubj = (s, extra) => { if (subjMap.has(s.id)) return subjMap.get(s.id); const o = Object.assign({ id: s.id, name: s.name, color: s.color || PALETTE[0], blurb: s.blurb || "", exams: [] }, extra); subjMap.set(o.id, o); SUBJECTS.push(o); return o; };
+    const addSubj = (s, extra) => { if (subjMap.has(s.id)) return subjMap.get(s.id); const ov = subjEdits[s.id] || {}; const o = Object.assign({ id: s.id, name: ov.name || s.name, color: ov.color || s.color || PALETTE[0], blurb: ov.blurb != null ? ov.blurb : (s.blurb || ""), exams: [] }, extra); subjMap.set(o.id, o); if (!ov.hidden) SUBJECTS.push(o); return o; };
     SEED.subjects.forEach((s) => {
       const o = addSubj(s, { seed: true });
       s.exams.forEach((e) => o.exams.push({ id: e.id, name: e.name, note: e.note || "", topics: e.topics.map((t) => ({ id: t.id, group: t.group, title: t.title, short: t.short || t.title, color: t.color, recap: t.recap || [], qs: t.qs.map((q) => Object.assign({}, q)) })) }));
@@ -283,6 +321,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     [...sharedSubjects, ...localSubjects].forEach((s) => { if (s && s.id && s.name) addSubj(s, { src: s.src, by: s.by }); });
     [...sharedQs, ...localQs].sort((a, b) => (a.at || 0) - (b.at || 0)).forEach((q) => {
       if (!q || !q.subject || !Array.isArray(q.o) || !Array.isArray(q.a)) return;
+      if (subjEdits[q.subject] && subjEdits[q.subject].hidden) return;
       let s = subjMap.get(q.subject);
       if (!s) s = addSubj({ id: q.subject, name: q.subjectName || q.subject, color: PALETTE[SUBJECTS.length % PALETTE.length] }, {});
       const ename = String(q.exam || "My questions").trim() || "My questions", elow = ename.toLowerCase();
@@ -292,7 +331,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
       const low = tname.toLowerCase();
       let t = ex.topics.find((t) => t.title.toLowerCase() === low || t.short.toLowerCase() === low);
       if (!t) { t = { id: "c-" + s.id + "-" + ex.id + "-" + slug(tname), group: ex.custom ? "Topics" : "Added by you and friends", title: tname, short: tname, color: s.color, recap: [], qs: [], custom: true }; ex.topics.push(t); }
-      t.qs.push({ id: (q.src === "shared" ? "s-" : "l-") + q.id, rawId: q.id, q: q.q, o: q.o, a: q.a, e: q.e || "", src: q.src, by: q.by, at: q.at, custom: true });
+      t.qs.push({ id: (q.src === "shared" ? "s-" : "l-") + q.id, rawId: q.id, q: q.q, o: q.o, a: q.a, e: q.e || "", src: q.src, by: q.by, at: q.at, custom: true, subject: q.subject, exam: ename, topic: tname });
     });
     SUBJECTS.forEach((s) => { s.count = 0; s.exams.forEach((ex) => { let n = 0; ex.topics.forEach((t) => t.qs.forEach((q) => { n++; q.num = n; q.topicId = t.id; q.examId = ex.id; QMAP[q.id] = q; })); ex.count = n; s.count += n; }); });
   }
@@ -304,6 +343,8 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   function route() {
     const h = location.hash.replace(/^#/, "");
     if (h === "add") return { v: "add" };
+    if (h === "stats") return { v: "stats" };
+    if (editing) { editing = null; form = null; }
     if (h === "notes") { location.replace("https://claude.ai/artifact/2yckUd15nrNh357R7fgBUy"); return { v: "home" }; }
     if (h.startsWith("subject-")) { const id = h.slice(8); if (SUBJECTS.some((s) => s.id === id)) return { v: "subject", id }; }
     return { v: "home" };
@@ -312,7 +353,8 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   window.addEventListener("hashchange", () => render(true));
   $("brand").onclick = () => go("");
   $("nav-home").onclick = () => go("");
-  $("nav-add").onclick = () => go("add");
+  $("nav-stats").onclick = () => go("stats");
+  $("nav-add").onclick = () => { editing = null; form = null; go("add"); };
   
   let currentView = null;
   function render(scrollTop) {
@@ -323,10 +365,88 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     if (r.v === "home") renderHome();
     else if (r.v === "subject") renderSubject(r.id);
     else if (r.v === "generate") renderGenerate();
+    else if (r.v === "stats") renderStats();
     else renderAdd();
     if (scrollTop) window.scrollTo(0, 0);
   }
   function softRender() { if (currentView === "add") { refreshAddLists(); return; } if (currentView === "generate") return; render(false); }
+
+  // ---- activity log (answers per day, study minutes per day) ----
+  const dayKey = (d) => { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  let activity = load(KEY + "-activity", {}); // { "2026-11-29": { a: answered, g: fully correct, m: study minutes } }
+  const saveActivity = () => store(KEY + "-activity", activity);
+  function logActivity(field, n) { const k = dayKey(); activity[k] = activity[k] || { a: 0, g: 0, m: 0 }; activity[k][field] = (activity[k][field] || 0) + n; saveActivity(); }
+
+  // ---- daily quote ----
+  const QUOTES = [
+    ["Small steps every day add up to big results.", ""],
+    ["You don't have to be perfect. You just have to keep going.", ""],
+    ["Wherever the art of medicine is loved, there is also a love of humanity.", "Hippocrates"],
+    ["The good physician treats the disease; the great physician treats the patient who has the disease.", "William Osler"],
+    ["Listen to your patient; they are telling you the diagnosis.", "after William Osler"],
+    ["Nothing in life is to be feared, it is only to be understood.", "Marie Curie"],
+    ["It does not matter how slowly you go as long as you do not stop.", "Confucius"],
+    ["Every expert was once a beginner.", ""],
+    ["One more question now is one less to worry about in the exam.", ""],
+    ["Mistakes are proof that you are trying. Check them, learn them, move on.", ""],
+    ["Learning never exhausts the mind.", "Leonardo da Vinci"],
+    ["The secret of getting ahead is getting started.", ""],
+    ["Today's effort is tomorrow's confidence.", ""],
+    ["Rest is part of studying, not a break from it.", ""],
+    ["The more that you read, the more things you will know.", "Dr. Seuss"],
+    ["Future patients are counting on the work you do today.", ""],
+    ["Focus on progress, not perfection.", ""],
+    ["Knowledge is power.", "Francis Bacon"],
+    ["You are allowed to be a masterpiece and a work in progress at the same time.", ""],
+    ["The best time to start was yesterday. The next best time is now.", ""],
+    ["Be patient with yourself. Anatomy wasn't learned in a day.", ""],
+    ["We are what we repeatedly do.", "after Aristotle"],
+    ["Hard days make strong doctors.", ""],
+    ["Study the patient rather than the disease.", "Hippocrates"],
+    ["Courage doesn't always roar. Sometimes it's opening the book again.", ""],
+    ["Fall seven times, stand up eight.", "Japanese proverb"],
+    ["A little progress each day adds up to big results.", ""],
+    ["You've survived 100% of your hardest days so far.", ""],
+    ["Curiosity is the engine of learning. Ask why.", ""],
+    ["Drink water, take a breath, then one more topic.", ""],
+    ["The roots of education are bitter, but the fruit is sweet.", "after Aristotle"],
+  ];
+  function quoteOfDay() { const d = new Date(), start = new Date(d.getFullYear(), 0, 0), n = Math.floor((d - start) / 864e5) + d.getFullYear(); return QUOTES[n % QUOTES.length]; }
+
+  // ---- statistics ----
+  function renderStats() {
+    const every = SUBJECTS.flatMap(allQs), st = stats(every);
+    const acc = st.done ? Math.round(100 * st.good / st.done) + "%" : "–";
+    const days = [...Array(7).keys()].map((i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; });
+    const wk = days.map((d) => activity[dayKey(d)] || { a: 0, g: 0, m: 0 });
+    const maxA = Math.max(1, ...wk.map((x) => x.a));
+    const weekA = wk.reduce((n, x) => n + x.a, 0), weekM = wk.reduce((n, x) => n + (x.m || 0), 0);
+    let streak = 0; for (let i = 0; i < 400; i++) { const d = new Date(); d.setDate(d.getDate() - i); const x = activity[dayKey(d)]; if (x && (x.a || x.m)) streak++; else if (i > 0) break; }
+    const fmtM = (m) => m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min";
+    const bar = (x) => `<div class="st-bar" aria-hidden="true"><i style="width:${x.total ? 100 * x.good / x.total : 0}%;background:var(--good)"></i><i style="width:${x.total ? 100 * (x.done - x.good) / x.total : 0}%;background:var(--bad)"></i></div>`;
+    const row = (name, x) => `<div class="st-row"><span class="nm">${esc(name)}</span>${bar(x)}<span class="st-num">${x.done}/${x.total} · ${x.done ? Math.round(100 * x.good / x.done) + "%" : "–"}</span></div>`;
+    const subjHtml = SUBJECTS.map((s) => { const x = stats(allQs(s));
+      return `<div class="st-subj" style="--c:${esc(s.color)}"><h3>${esc(s.name)}</h3>
+        ${s.exams.length ? s.exams.map((e) => row(e.name, stats(examQs(e)))).join("") : `<div class="st-row"><span class="nm" style="color:var(--muted)">No questions yet</span></div>`}
+        ${s.exams.length > 1 ? `<div style="border-top:1px solid var(--line);margin-top:4px">${row("All exams", x)}</div>` : ""}
+      </div>`; }).join("");
+    $("app").innerHTML = `<div class="wrap" style="padding-bottom:90px">
+      <section class="hero" style="padding-bottom:6px"><span class="eyebrow">Your progress</span><h1 style="font-size:clamp(2.4rem,7vw,3.8rem)">Statistics</h1>
+      <p>Everything here is counted in this browser. Green means fully correct, red means answered but not fully correct.</p></section>
+      <div class="st-grid">
+        <div class="st-tile"><b>${st.done}</b><span>questions answered</span></div>
+        <div class="st-tile"><b>${acc}</b><span>fully correct</span></div>
+        <div class="st-tile"><b>${st.total - st.done}</b><span>still to do</span></div>
+        <div class="st-tile"><b>${streak}</b><span>day${streak === 1 ? "" : "s"} in a row</span></div>
+        <div class="st-tile"><b>${fmtM(weekM)}</b><span>timed study, last 7 days</span></div>
+      </div>
+      <div class="sec-title" style="padding:0"><h2>Last 7 days</h2><span class="eyebrow">${weekA} answered</span></div>
+      <div class="week" role="img" aria-label="Questions answered on each of the last 7 days">${days.map((d, i) => `<div><span class="v">${wk[i].a || ""}</span><span class="col" style="height:${100 * wk[i].a / maxA}%"></span><span class="d">${d.toLocaleDateString(undefined, { weekday: "short" })}</span></div>`).join("")}</div>
+      <div class="sec-title" style="padding:18px 0 0"><h2>By subject and exam</h2></div>
+      <div class="legend"><span><i style="background:var(--good)"></i>Fully correct</span><span><i style="background:var(--bad)"></i>Answered, not fully correct</span><span><i style="background:var(--surface-2);border:1px solid var(--line)"></i>Not answered</span></div>
+      ${subjHtml}
+    </div>`;
+  }
 
   // ---- home ----
   function renderHome() {
@@ -361,7 +481,8 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
         </div>
       </section>
       <a class="genband" id="h-gen" href="https://claude.ai/artifact/2yckUd15nrNh357R7fgBUy" target="_blank" rel="noopener" style="text-decoration:none"><span class="spark">✦</span><span><b>Turn your notes into MCQs</b><small>Paste lecture notes or upload a PDF, and Claude writes practice questions for you. This opens the Claude version of the site.</small></span><span class="go">Open in Claude →</span></a>
-      <div class="sec-title"><h2>Subjects</h2><button class="btn small" id="h-add">+ Add a question</button></div>
+      ${(() => { const [qt, who] = quoteOfDay(); return `<figure class="quote"><span class="qk">Today's motivation</span><blockquote>${esc(qt)}</blockquote>${who ? `<cite>${esc(who)}</cite>` : ""}</figure>`; })()}
+      <div class="sec-title"><h2>Subjects</h2><div style="display:flex;gap:8px"><button class="btn small ghost" id="h-stats">Statistics</button><button class="btn small" id="h-add">+ Add a question</button></div></div>
       <div class="grid">${cards}
         <button class="subj new" id="h-newsubj"><span class="mono">+</span><h3>New subject</h3><p>Start a deck for any course.</p></button>
       </div>
@@ -370,10 +491,13 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
         <div><b>Colours after you check</b>Green is a correct pick, red is a wrong pick, and a dashed yellow border is a correct answer you missed.</div>
         <div><b>Sorted by exam</b>Every question belongs to one exam, so practice for one exam never mixes in another.</div>
       </div>
+      ${Object.values(subjEdits).some((v) => v && v.hidden) ? `<p style="margin:14px 0 0"><button class="linkish" id="h-unhide" style="font-size:.85rem">Bring back deleted subjects</button></p>` : ""}
       <footer>Your answers, progress and any questions you add are saved in this browser only.</footer>
     </div>`;
+    if ($("h-unhide")) $("h-unhide").onclick = () => { Object.keys(subjEdits).forEach((k) => { if (subjEdits[k]) delete subjEdits[k].hidden; }); saveSubjEdits(); build(); render(false); toast("Deleted subjects are back."); };
     $("app").querySelectorAll("[data-s]").forEach((b) => b.onclick = () => go("subject-" + b.dataset.s));
     $("h-add").onclick = () => go("add");
+    $("h-stats").onclick = () => go("stats");
         $("h-newsubj").onclick = () => { addDraft.newSubject = true; go("add"); };
   }
 
@@ -385,6 +509,45 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     ui.exam = ui.exam || {};
     let ex = s.exams.find((e) => e.id === ui.exam[s.id]);
     return ex || s.exams[0] || null;
+  }
+
+  function subjectEditor(s) {
+    const box = $("s-editbox"); if (!box) return;
+    if (box.innerHTML) { box.innerHTML = ""; return; }
+    let color = s.color;
+    const mine = localQs.filter((q) => q.subject === s.id).length;
+    box.innerHTML = `<form class="form" id="se-form" style="max-width:none;padding:18px 0 4px" novalidate>
+      <div class="row2">
+        <div class="field"><label for="se-name">Subject name</label><input type="text" id="se-name" maxlength="40" value="${esc(s.name)}"></div>
+        <div class="field"><label for="se-blurb">Short description</label><input type="text" id="se-blurb" maxlength="90" value="${esc(s.blurb || "")}" placeholder="Optional"></div>
+      </div>
+      <div class="field"><span class="lbl">Colour</span><div class="swatches" id="se-sw">${PALETTE.map((c) => `<button type="button" class="sw" style="--c:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c === color}"></button>`).join("")}</div></div>
+      <div class="actions"><button type="submit" class="btn tint">Save changes</button><button type="button" class="btn ghost" id="se-cancel">Cancel</button><span id="se-delzone" style="margin-left:auto"><button type="button" class="btn ghost" id="se-del" style="color:var(--bad)">Delete subject</button></span></div>
+      <small style="color:var(--muted)">Changes are saved in this browser.</small>
+    </form>`;
+    box.querySelectorAll(".sw").forEach((b) => b.onclick = () => { color = b.dataset.c; box.querySelectorAll(".sw").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+    $("se-cancel").onclick = () => { box.innerHTML = ""; };
+    $("se-form").onsubmit = (e) => {
+      e.preventDefault();
+      const name = $("se-name").value.trim().slice(0, 40);
+      if (!name) { $("se-name").focus(); return; }
+      subjEdits[s.id] = Object.assign({}, subjEdits[s.id], { name, blurb: $("se-blurb").value.trim().slice(0, 90), color });
+      saveSubjEdits();
+      localQs.forEach((q) => { if (q.subject === s.id) q.subjectName = name; }); saveLocal();
+      build(); renderSubject(s.id); toast("Subject saved.");
+    };
+    $("se-del").onclick = () => {
+      $("se-delzone").innerHTML = `<span class="confirm">Delete ${esc(s.name)}${mine ? ` and the ${mine} question${mine === 1 ? "" : "s"} you added to it` : ""}? <button type="button" class="btn small tint" id="se-dy" style="--sc:var(--bad)">Delete</button><button type="button" class="btn small" id="se-dn">Keep</button></span>`;
+      $("se-dn").onclick = () => { box.innerHTML = ""; subjectEditor(s); };
+      $("se-dy").onclick = () => {
+        localQs = localQs.filter((q) => q.subject !== s.id);
+        const wasLocal = localSubjects.some((x) => x.id === s.id);
+        localSubjects = localSubjects.filter((x) => x.id !== s.id); saveLocal();
+        if (wasLocal) delete subjEdits[s.id]; else subjEdits[s.id] = Object.assign({}, subjEdits[s.id], { hidden: true });
+        saveSubjEdits(); build(); go(""); toast(`${s.name} deleted.`);
+      };
+    };
+    $("se-name").focus();
   }
 
   function renderSubject(id) {
@@ -420,15 +583,16 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     } else body = `<div class="empty" style="margin-top:28px"><h3>No questions in ${esc(s.name)} yet</h3><p>Write the first one and name the exam it belongs to.</p><button class="btn tint" id="s-add">+ Add a question</button></div>`;
     $("app").innerHTML = `
       <section class="band"><div class="wrap">
-        <button class="back" id="back">← All subjects</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="back" id="back">← All subjects</button><button class="back" id="s-edit">✎ Edit subject</button></div>
         <h1>${esc(s.name)}</h1>
         <div class="score" aria-live="polite">
           <span>${s.count} questions · ${s.exams.length} exam${s.exams.length === 1 ? "" : "s"}</span><span>Answered <b>${st.done}</b></span><span>Fully correct <b>${st.good}</b></span>
           <div class="track" aria-hidden="true"><span style="width:${st.total ? 100 * st.good / st.total : 0}%;background:#fff"></span><span style="width:${st.total ? 100 * (st.done - st.good) / st.total : 0}%;background:rgba(255,255,255,.5)"></span></div>
         </div>
       </div></section>
-      <div class="wrap">${examTabs}${body}</div>`;
+      <div class="wrap"><div id="s-editbox"></div>${examTabs}${body}</div>`;
     $("back").onclick = () => go("");
+    $("s-edit").onclick = () => subjectEditor(s);
     $("s-add").onclick = () => { addDraft.subject = s.id; addDraft.exam = ex ? ex.name : ""; addDraft.topic = ex && tsel && tsel !== "mix" ? (ex.topics.find((t) => t.id === tsel) || {}).title || "" : ""; go("add"); };
     $("app").querySelectorAll("[data-ex]").forEach((b) => b.onclick = () => { ui.exam[s.id] = b.dataset.ex; saveUi(); renderSubject(s.id); });
     if (!ex || !ex.count) return;
@@ -502,7 +666,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     const foot = checked
       ? `<span class="verdict ${p.r}">${verdict[p.r]}</span><button class="btn small ghost" data-retry="${esc(q.id)}">Try again</button>`
       : `<button class="btn small tint" style="--sc:var(--tc)" data-check="${esc(q.id)}" ${sel.length ? "" : "disabled"}>Check</button>`;
-    const meta = `<span>Select all that apply</span>${q.tag ? `<span class="qtag">${esc(q.tag)}</span>` : ""}${q.custom ? `<span class="who">${esc(whoLabel(q))}</span>` : ""}${canDelete(q) ? `<span class="delzone" data-delzone="${esc(q.id)}"><button class="linkish" data-del="${esc(q.id)}">Delete</button></span>` : ""}`;
+    const meta = `<span>Select all that apply</span>${q.tag ? `<span class="qtag">${esc(q.tag)}</span>` : ""}${q.custom ? `<span class="who">${esc(whoLabel(q))}</span>` : ""}${canDelete(q) ? `<span class="delzone" data-delzone="${esc(q.id)}"><button class="linkish" data-edit="${esc(q.id)}">Edit</button> <button class="linkish" data-del="${esc(q.id)}">Delete</button></span>` : ""}`;
     const expl = q.e ? esc(q.e) : (q.a.map((i) => esc(q.o[i])).join(" · "));
     return `<article class="card ${checked ? p.r : ""}" id="card-${esc(q.id)}">
       <div class="qtop"><span class="qnum">${q.num}</span><p class="stem">${esc(q.q)}</p></div>
@@ -522,13 +686,15 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     root.querySelectorAll("[data-check]").forEach((b) => b.onclick = () => {
       const id = b.dataset.check, q = QMAP[id], sel = pending[id] || [];
       if (!sel.length) return;
-      progress[id] = { s: sel, r: grade(q, sel) }; delete pending[id]; saveProgress();
+      progress[id] = { s: sel, r: grade(q, sel), t: Date.now() }; delete pending[id]; saveProgress();
+      logActivity("a", 1); if (progress[id].r === "good") logActivity("g", 1);
       redrawCard(id, true); refreshCounts();
     });
     root.querySelectorAll("[data-retry]").forEach((b) => b.onclick = () => {
       const id = b.dataset.retry; delete progress[id]; pending[id] = []; order[id] = shuffle(QMAP[id].o.length); saveProgress();
       redrawCard(id); refreshCounts();
     });
+    root.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => startEdit(QMAP[b.dataset.edit]));
     root.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => {
       const id = b.dataset.del, z = root.querySelector(`[data-delzone="${CSS.escape(id)}"]`);
       z.innerHTML = `<span class="confirm">Delete this question for everyone who sees it? <button class="btn small tint" data-dy>Delete</button><button class="btn small" data-dn>Keep</button></span>`;
@@ -547,6 +713,15 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     const y = window.scrollY; renderSubject(r.id); window.scrollTo(0, y);
   }
 
+  function startEdit(q) {
+    if (!q) return;
+    editing = { id: q.rawId, src: q.src, by: q.by, at: q.at, back: location.hash.replace(/^#/, "") };
+    addDraft.subject = q.subject; addDraft.newSubject = false; addDraft.exam = q.exam || ""; addDraft.topic = q.topic || "";
+    form = { q: q.q, opts: q.o.map((t, i) => ({ t, c: q.a.includes(i) })), e: q.e || "", newName: "", newColor: PALETTE[SUBJECTS.length % PALETTE.length] };
+    if (location.hash === "#add") renderAdd(); else go("add");
+    window.scrollTo(0, 0);
+  }
+
   // ---- add ----
   const addDraft = { subject: null, exam: "", topic: "", newSubject: false };
   let form = null;
@@ -561,8 +736,8 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     const sc = subjId === "__new" ? form.newColor : SUBJECTS.find((s) => s.id === subjId).color;
     document.documentElement.style.setProperty("--sc", sc);
     $("app").innerHTML = `<div class="wrap"><form class="form" id="qform" novalidate>
-      <span class="eyebrow">Add a question</span>
-      <h1>Write a new MCQ</h1>
+      <span class="eyebrow">${editing ? "Edit a question" : "Add a question"}</span>
+      <h1>${editing ? "Edit this MCQ" : "Write a new MCQ"}</h1>
       <p>Mark every correct option. You can have one correct answer or several. Players are never told how many.</p>
       <div class="row2">
         <div class="field"><label for="f-subject">Subject</label>
@@ -590,7 +765,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
       <div class="field"><label for="f-e">Explanation <small>(optional, shown after checking)</small></label><textarea id="f-e" maxlength="1200" placeholder="Why the right answers are right, in simple words.">${esc(form.e)}</textarea></div>
       <div class="note" id="f-dest">${destNote()}</div>
       <div class="err" id="f-err" role="alert"></div>
-      <div class="actions"><button type="submit" class="btn tint" id="f-save">Save question</button><button type="button" class="btn ghost" id="f-cancel">Cancel</button></div>
+      <div class="actions"><button type="submit" class="btn tint" id="f-save">${editing ? "Save changes" : "Save question"}</button><button type="button" class="btn ghost" id="f-cancel">Cancel</button></div>
     </form>
     ${myQuestionsHtml()}
     </div>`;
@@ -603,7 +778,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     $("f-newname").oninput = (e) => { form.newName = e.target.value; };
     $("f-sw").querySelectorAll(".sw").forEach((b) => b.onclick = () => { form.newColor = b.dataset.c; captureForm(); renderAdd(); });
     $("f-addopt").onclick = () => { if (form.opts.length < 8) { form.opts.push({ t: "", c: false }); renderOpts(); $("f-opts").querySelectorAll("input")[form.opts.length - 1].focus(); } };
-    $("f-cancel").onclick = () => { form = null; history.length > 1 ? history.back() : go(""); };
+    $("f-cancel").onclick = () => { const back = editing && editing.back; form = null; editing = null; if (back != null) go(back); else history.length > 1 ? history.back() : go(""); };
     $("qform").onsubmit = (e) => { e.preventDefault(); submitForm(); };
     bindMine();
   }
@@ -638,7 +813,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     if (!mine.length) return `<div id="mine"></div>`;
     return `<section id="mine" class="form" style="padding-top:0"><div class="sec-title" style="padding:0"><h2>Your questions</h2><span class="eyebrow">${mine.length}</span></div>
       <div class="qs" style="padding:0">${mine.slice(0, 50).map((q) => { const { s, e, t } = findTopic(q);
-        return `<div class="card" style="--tc:${esc(s ? s.color : "var(--muted)")};padding:14px"><div class="qmeta" style="margin:0 0 4px">${esc(s ? s.name : "")} · ${esc(e ? e.name : "")} · ${esc(t ? t.title : "")} · ${q.src === "local" ? "this device" : "shared"}<span class="delzone" data-delzone="${esc(q.id)}"><button class="linkish" data-del="${esc(q.id)}">Delete</button></span></div><p class="stem">${esc(q.q)}</p></div>`; }).join("")}</div></section>`;
+        return `<div class="card" style="--tc:${esc(s ? s.color : "var(--muted)")};padding:14px"><div class="qmeta" style="margin:0 0 4px">${esc(s ? s.name : "")} · ${esc(e ? e.name : "")} · ${esc(t ? t.title : "")} · ${q.src === "local" ? "this device" : "shared"}<span class="delzone" data-delzone="${esc(q.id)}"><button class="linkish" data-edit="${esc(q.id)}">Edit</button> <button class="linkish" data-del="${esc(q.id)}">Delete</button></span></div><p class="stem">${esc(q.q)}</p></div>`; }).join("")}</div></section>`;
   }
   function bindMine() { const m = $("mine"); if (m) bindCards(m); }
 
@@ -666,6 +841,14 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
       }
       const s = SUBJECTS.find((x) => x.id === subjectId);
       const rec = { subject: subjectId, subjectName: subjectName || (s ? s.name : ""), exam: exam.slice(0, 60), topic: topic.slice(0, 80), q: form.q.trim().slice(0, 600), o: opts.map((o) => o.t.slice(0, 300)), a: opts.map((o, i) => o.c ? i : -1).filter((i) => i >= 0), e: form.e.trim().slice(0, 1200), at: Date.now() };
+      if (editing) {
+        const ed = editing;
+        if (ed.src === "local") { const i = localQs.findIndex((x) => x.id === ed.id); if (i >= 0) localQs[i] = Object.assign({}, localQs[i], rec, { at: ed.at || rec.at }); saveLocal(); }
+        else { const full = Object.assign({}, rec, { by: ed.by || myId, at: ed.at || rec.at }); await db.doc("questions/" + ed.id).set(full); const i = sharedQs.findIndex((x) => x.id === ed.id); if (i >= 0) sharedQs[i] = Object.assign({}, sharedQs[i], full); }
+        delete progress[(ed.src === "shared" ? "s-" : "l-") + ed.id]; saveProgress();
+        editing = null; form = null; build();
+        toast("Question updated."); go("subject-" + subjectId); return;
+      }
       const where = await saveQuestion(rec);
       addDraft.subject = subjectId; addDraft.newSubject = false; addDraft.topic = topic; addDraft.exam = exam;
       form = freshForm();
@@ -914,6 +1097,50 @@ ${notes || "(see the attached photos)"}`;
     toast(failed ? `Saved ${shared + local}, ${failed} did not save.` : `Saved ${shared + local} questions to ${s.name} · ${exam}${local && !shared ? " on this device" : ""}.`);
     if (!failed) go("subject-" + s.id); else renderGenerate();
   }
+
+  // ---- study timer (stopwatch or countdown) ----
+  let tm = Object.assign({ mode: "watch", running: false, start: 0, acc: 0, target: 25 * 60, logged: 0 }, load(KEY + "-timer", {}));
+  const saveTm = () => store(KEY + "-timer", tm);
+  const elapsed = () => Math.floor((tm.acc + (tm.running ? Date.now() - tm.start : 0)) / 1000);
+  const fmtT = (s) => { s = Math.max(0, s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+  const fab = document.createElement("button"); fab.className = "timer-fab"; fab.type = "button"; fab.setAttribute("aria-label", "Study timer");
+  const panel = document.createElement("div"); panel.className = "timer-panel"; panel.hidden = true; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "Study timer");
+  document.body.append(panel, fab);
+  let ringing = false, beepCtx = null;
+  function beep() { try { beepCtx = beepCtx || new (window.AudioContext || window.webkitAudioContext)(); [0, .35, .7].forEach((t) => { const o = beepCtx.createOscillator(), g = beepCtx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(beepCtx.destination); g.gain.setValueAtTime(.0001, beepCtx.currentTime + t); g.gain.exponentialRampToValueAtTime(.3, beepCtx.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.0001, beepCtx.currentTime + t + .3); o.start(beepCtx.currentTime + t); o.stop(beepCtx.currentTime + t + .32); }); } catch (e) {} }
+  function logMinutes() { const mins = Math.floor(elapsed() / 60); if (mins > tm.logged) { logActivity("m", mins - tm.logged); tm.logged = mins; saveTm(); } }
+  function shown() { return tm.mode === "timer" ? tm.target - elapsed() : elapsed(); }
+  function paintFab() {
+    const on = tm.running || tm.acc > 0;
+    fab.innerHTML = `<span aria-hidden="true">⏱</span><span>${on ? fmtT(shown()) : "Timer"}</span>`;
+    fab.classList.toggle("running", tm.running); fab.classList.toggle("ring", ringing);
+  }
+  function paintPanel() {
+    if (panel.hidden) return;
+    const timer = tm.mode === "timer";
+    panel.innerHTML = `<div class="seg" role="group" aria-label="Timer mode" style="justify-self:center"><button type="button" data-tmode="watch" aria-pressed="${!timer}">Stopwatch</button><button type="button" data-tmode="timer" aria-pressed="${timer}">Timer</button></div>
+      <div class="big" id="tm-big">${fmtT(shown())}</div>
+      ${timer ? `<div class="presets">${[5, 15, 25, 45, 60].map((m) => `<button type="button" class="btn small ghost" data-tpre="${m}">${m} min</button>`).join("")}</div>
+        <div class="row"><label for="tm-min" style="font-size:.85rem">Own time</label><input type="number" id="tm-min" min="1" max="600" value="${Math.round(tm.target / 60)}"><span style="font-size:.85rem">min</span></div>` : ""}
+      <div class="row"><button type="button" class="btn tint" id="tm-go" style="--sc:var(--artery)">${tm.running ? "Pause" : (tm.acc ? "Continue" : "Start")}</button><button type="button" class="btn ghost" id="tm-reset">Reset</button></div>
+      <small>${timer ? "It beeps when the time is up." : "Tracks how long you study."} Your study time shows up in Statistics.</small>`;
+    panel.querySelectorAll("[data-tmode]").forEach((b) => b.onclick = () => { if (tm.mode === b.dataset.tmode) return; logMinutes(); tm = Object.assign(tm, { mode: b.dataset.tmode, running: false, acc: 0, logged: 0 }); ringing = false; saveTm(); paintAll(); });
+    panel.querySelectorAll("[data-tpre]").forEach((b) => b.onclick = () => { tm = Object.assign(tm, { target: +b.dataset.tpre * 60, running: false, acc: 0, logged: 0 }); ringing = false; saveTm(); paintAll(); });
+    if ($("tm-min")) $("tm-min").onchange = (e) => { const m = Math.min(600, Math.max(1, Math.round(+e.target.value || 25))); tm = Object.assign(tm, { target: m * 60, running: false, acc: 0, logged: 0 }); saveTm(); paintAll(); };
+    $("tm-go").onclick = () => { ringing = false; if (tm.running) { tm.acc += Date.now() - tm.start; tm.running = false; logMinutes(); } else { if (tm.mode === "timer" && shown() <= 0) { tm.acc = 0; tm.logged = 0; } tm.start = Date.now(); tm.running = true; beepCtx = beepCtx || (window.AudioContext ? new AudioContext() : null); } saveTm(); paintAll(); };
+    $("tm-reset").onclick = () => { logMinutes(); tm = Object.assign(tm, { running: false, acc: 0, logged: 0 }); ringing = false; saveTm(); paintAll(); };
+  }
+  function paintAll() { paintFab(); paintPanel(); }
+  fab.onclick = () => { if (ringing) { ringing = false; paintFab(); } panel.hidden = !panel.hidden; paintPanel(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { panel.hidden = true; } });
+  setInterval(() => {
+    if (tm.running) {
+      if (tm.mode === "timer" && shown() <= 0) { tm.acc = tm.target * 1000; tm.running = false; logMinutes(); saveTm(); ringing = true; beep(); setTimeout(() => { if (ringing) beep(); }, 1500); toast("Time's up! Take a short break."); paintAll(); return; }
+      if (elapsed() % 60 === 0) logMinutes();
+      paintFab(); const big = $("tm-big"); if (big) big.textContent = fmtT(shown());
+    }
+  }, 1000);
+  paintFab();
 
   // ---- boot ----
   fetch("seed.json").then((r) => r.json()).then((d) => { SEED = d; build(); render(false); connect(); })
