@@ -424,6 +424,14 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
 .hint { font-size: .78rem; color: var(--muted); }
 .kbd { display: inline-block; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font: 700 .75rem var(--body); background: var(--surface); }
 .n-badge { width: 26px; height: 26px; border-radius: 50%; background: var(--sc, var(--artery)); color: #fff; display: grid; place-items: center; font: 800 .8rem var(--body); flex: none; }
+.tape { position: absolute; border: 0; padding: 0; cursor: pointer; border-radius: 3px; background: repeating-linear-gradient(-45deg, #f3d98b 0 8px, #ecd07a 8px 16px); box-shadow: 0 1px 3px rgba(0,0,0,.3); display: grid; place-items: center; color: #6b5310; font: 800 .8rem var(--body); z-index: 1; transition: background .15s, box-shadow .15s; }
+.tape.next { box-shadow: 0 0 0 3px var(--tc, var(--artery)), 0 1px 3px rgba(0,0,0,.3); }
+.tape.off { background: transparent; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--good) 80%, transparent); color: transparent; }
+.tape .tn { position: absolute; left: -9px; top: -9px; width: 20px; height: 20px; border-radius: 50%; background: var(--tc, var(--artery)); color: #fff; font: 800 .68rem var(--body); display: grid; place-items: center; border: 2px solid #fff; }
+.tape .tt { position: absolute; top: 100%; left: 0; margin-top: 3px; background: rgba(20,28,26,.88); color: #fff; font: 700 .75rem var(--body); padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+.lab.edit .tape { cursor: crosshair; pointer-events: none; opacity: .9; }
+.lab .drawing { position: absolute; border: 2px dashed var(--artery); background: color-mix(in srgb, #f3d98b 55%, transparent); pointer-events: none; }
+.lab.edit { touch-action: none; user-select: none; -webkit-user-select: none; }
 </style>
 
 <header class="top"><div class="wrap">
@@ -881,7 +889,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
       const key = q.q.trim().toLowerCase() + (kind === "image" ? i : ""); if (!key || have.has(key)) return; have.add(key);
       const a = kind === "mcq" ? q.a.filter((x) => Number.isInteger(x) && x >= 0 && x < q.o.length) : []; if (kind === "mcq" && !a.length) return;
       if (kind !== "mcq") { const extra = { type: kind }; if (kind === "card") extra.back = String(q.back || "").slice(0, 1500);
-        if (kind === "image") { if (!/^data:image\//.test(q.pic || "") || !Array.isArray(q.labels)) return; const ref = "pic-" + Date.now().toString(36) + i.toString(36); try { localStorage.setItem(KEY + "-" + ref, q.pic); } catch (e) { return; } extra.pic = ref; extra.labels = q.labels.filter((l) => l && l.t).map((l) => ({ x: +l.x || 0, y: +l.y || 0, t: String(l.t).slice(0, 80) })); }
+        if (kind === "image") { if (!/^data:image\//.test(q.pic || "") || !Array.isArray(q.labels)) return; const ref = "pic-" + Date.now().toString(36) + i.toString(36); try { localStorage.setItem(KEY + "-" + ref, q.pic); } catch (e) { return; } extra.pic = ref; extra.labels = q.labels.filter((l) => l && (l.t || l.w)).map((l) => Object.assign({ x: +l.x || 0, y: +l.y || 0, t: String(l.t || "").slice(0, 80) }, l.w ? { w: +l.w, h: +l.h } : {})); }
         localQs.push(Object.assign({ id: Date.now().toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 5), src: "local", subject: id, subjectName: name, exam: String(q.exam || "My questions").slice(0, 60), topic: String(q.topic || "General").slice(0, 60), q: q.q.slice(0, 1500), o: [], a: [], e: String(q.e || "").slice(0, 2000), at: Date.now() + i }, extra)); added++; return; }
       localQs.push({ id: Date.now().toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 5), src: "local", subject: id, subjectName: name, exam: String(q.exam || "My questions").slice(0, 60), topic: String(q.topic || "General").slice(0, 60), q: q.q.slice(0, 1200), o: q.o.map((x) => String(x).slice(0, 400)), a, e: String(q.e || "").slice(0, 2000), at: Date.now() + i });
       added++;
@@ -1315,12 +1323,13 @@ My notes:
       const labels = q.labels || [], rv = new Set(done ? labels.map((_, i) => i) : (revealed[q.id] || [])), next = labels.findIndex((_, i) => !rv.has(i));
       const src = getPic(q.pic);
       body = `<p class="stem" style="margin:4px 0 0">${esc(q.q)}</p>
-        ${src ? `<figure class="lab" data-lab="${id}"><img src="${src}" alt="${esc(q.q)}">${labels.map((l, i) => `<button type="button" class="pin ${rv.has(i) ? "on" : ""} ${!done && i === next ? "next" : ""}" style="left:${+l.x}%;top:${+l.y}%" data-pin="${id}" data-i="${i}" aria-label="${rv.has(i) ? esc(l.t) : "Structure " + (i + 1) + ", hidden"}"><span class="n">${i + 1}</span>${rv.has(i) ? `<span class="nm">${esc(l.t)}</span>` : ""}</button>`).join("")}</figure>` : `<div class="empty">The picture is saved in another browser, so it can't be shown here.</div>`}
-        <ol class="lablist">${labels.map((l, i) => `<li><b>${i + 1}.</b>${rv.has(i) ? esc(l.t) : `<span class="hid">• • •</span>`}</li>`).join("")}</ol>`;
+        ${src ? `<figure class="lab" data-lab="${id}"><img src="${src}" alt="${esc(q.q)}">${labels.map((l, i) => l.w ? `<button type="button" class="tape ${rv.has(i) ? "off" : ""} ${!done && i === next ? "next" : ""}" style="left:${+l.x}%;top:${+l.y}%;width:${+l.w}%;height:${+l.h}%" data-pin="${id}" data-i="${i}" aria-label="${rv.has(i) ? "Box " + (i + 1) + " uncovered" + (l.t ? ", " + esc(l.t) : "") : "Box " + (i + 1) + ", covered"}"><span class="tn">${i + 1}</span>${rv.has(i) && l.t ? `<span class="tt">${esc(l.t)}</span>` : ""}</button>`
+          : `<button type="button" class="pin ${rv.has(i) ? "on" : ""} ${!done && i === next ? "next" : ""}" style="left:${+l.x}%;top:${+l.y}%" data-pin="${id}" data-i="${i}" aria-label="${rv.has(i) ? esc(l.t) : "Structure " + (i + 1) + ", hidden"}"><span class="n">${i + 1}</span>${rv.has(i) ? `<span class="nm">${esc(l.t)}</span>` : ""}</button>`).join("")}</figure>` : `<div class="empty">The picture is saved in another browser, so it can't be shown here.</div>`}
+        ${labels.some((l) => l.t) ? `<ol class="lablist">${labels.map((l, i) => `<li><b>${i + 1}.</b>${rv.has(i) ? esc(l.t || "(see picture)") : `<span class="hid">• • •</span>`}</li>`).join("")}</ol>` : ""}`;
       const all = rv.size >= labels.length;
       foot = done ? `<span class="verdict ${p.r}">${verdict[p.r]}</span><button class="btn small ghost" data-retry="${id}">Again</button>`
         : all ? `<button class="btn small tint" style="--sc:var(--good)" data-know="${id}" data-k="good">✓ I knew them</button><button class="btn small tint" style="--sc:var(--bad)" data-know="${id}" data-k="bad">✗ Some were hard</button><button class="btn small ghost" data-revhide="${id}">Hide again</button>`
-        : `<button class="btn small tint" style="--sc:var(--tc)" data-revnext="${id}">Reveal next</button><button class="btn small ghost" data-revall="${id}">Reveal all</button><span class="hint">Press <span class="kbd">Space</span> to reveal the next name, or click a number</span>`;
+        : `<button class="btn small tint" style="--sc:var(--tc)" data-revnext="${id}">Reveal next</button><button class="btn small ghost" data-revall="${id}">Reveal all</button><span class="hint">Press <span class="kbd">Space</span> to uncover the next one, or click a box</span>`;
     }
     return `<article class="card ${done ? p.r : ""}" id="card-${id}" data-kind="${ty}">
       <div class="qtop"><span class="qnum">${q.num}</span>${ty === "image" ? "" : `<span style="flex:1"></span>`}</div>
@@ -1519,7 +1528,7 @@ My notes:
     $("app").innerHTML = `<div class="wrap"><form class="form" id="qform" novalidate>
       <span class="eyebrow">${editing ? "Edit a question" : "Add a question"}</span>
       <h1>${editing ? "Edit this MCQ" : "Write a new MCQ"}</h1>
-      ${(() => { const ty = form.type || "mcq"; const help = { mcq: "Mark every correct option. You can have one correct answer or several. Players are never told how many.", cloze: "Write a sentence and put the missing words in [square brackets]. When you practise, you type the missing words.", card: "Write a question or term on the front and the answer on the back. When you practise, press Space or click to flip.", image: "Upload a picture and click on it to place numbered labels. When you practise, press Space to reveal the names one by one." };
+      ${(() => { const ty = form.type || "mcq"; const help = { mcq: "Mark every correct option. You can have one correct answer or several. Players are never told how many.", cloze: "Write a sentence and put the missing words in [square brackets]. When you practise, you type the missing words.", card: "Write a question or term on the front and the answer on the back. When you practise, press Space or click to flip.", image: "Upload a picture (like a labelled atlas page) and drag boxes over the words you want to hide, like tape. When you practise, press Space to peel off the boxes one by one." };
         return `<div class="field" style="max-width:340px"><label for="f-type">Type of question</label><select id="f-type" ${editing ? "disabled" : ""}>${Object.entries(TYPE_NAMES).map(([k, v]) => `<option value="${k}" ${ty === k ? "selected" : ""}>${v}</option>`).join("")}</select></div><p>${help[ty]}</p>`; })()}
       ${(() => { const lk = addDraft.lock && !editing && subjId !== "__new" && addDraft.topic.trim(); if (!lk) return ""; const sn = SUBJECTS.find((s) => s.id === subjId).name;
         return `<div class="note" id="f-lock" style="display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;border-left:4px solid var(--sc)"><span>Adding to <b>${esc(sn)} › ${esc(addDraft.exam || "My questions")} › ${esc(addDraft.topic)}</b></span><span style="display:flex;gap:8px;margin-left:auto"><button type="button" class="btn small ghost" id="f-unlock">Change</button><button type="button" class="btn small" id="f-back">← Back to this subdeck</button></span></div>`; })()}
@@ -1551,9 +1560,9 @@ My notes:
         if (ty === "mcq") html += `<div class="field"><span class="lbl">Options</span><small>Tap “Correct” on every right answer.</small><div id="f-opts" style="display:grid;gap:8px"></div>
           <div><button type="button" class="btn small" id="f-addopt">+ Add option</button></div></div>`;
         if (ty === "card") html += `<div class="field"><label for="f-cardback">Back (answer)</label><textarea id="f-cardback" maxlength="1500" placeholder="Point on the brachial plexus where C5 and C6 join to form the upper trunk.">${esc(form.back || "")}</textarea></div>`;
-        if (ty === "image") html += `<div class="field"><span class="lbl">Picture</span>${form.pic ? `<figure class="lab edit" id="f-lab" style="--tc:var(--sc)"><img src="${form.pic}" alt="Your picture">${form.labels.map((l, i) => `<span class="pin on" style="left:${l.x}%;top:${l.y}%"><span class="n">${i + 1}</span>${l.t ? `<span class="nm">${esc(l.t)}</span>` : ""}</span>`).join("")}</figure>
-            <small>Click on the picture where a structure is. A number appears. Then type its name below.</small>
-            <div id="f-labels" style="display:grid;gap:6px">${form.labels.map((l, i) => `<div class="optrow"><span class="n-badge">${i + 1}</span><input type="text" data-lt="${i}" value="${esc(l.t)}" maxlength="80" placeholder="Name of structure ${i + 1}" aria-label="Name of structure ${i + 1}"><button type="button" class="xbtn" data-lx="${i}" aria-label="Remove label ${i + 1}">✕</button></div>`).join("")}</div>
+        if (ty === "image") html += `<div class="field"><span class="lbl">Picture</span>${form.pic ? `<figure class="lab edit" id="f-lab" style="--tc:var(--sc)"><img src="${form.pic}" alt="Your picture">${form.labels.map((l, i) => l.w ? `<span class="tape" style="left:${l.x}%;top:${l.y}%;width:${l.w}%;height:${l.h}%"><span class="tn">${i + 1}</span></span>` : `<span class="pin on" style="left:${l.x}%;top:${l.y}%"><span class="n">${i + 1}</span>${l.t ? `<span class="nm">${esc(l.t)}</span>` : ""}</span>`).join("")}</figure>
+            <small><b>Drag a box</b> over each word or structure you want to hide, like putting tape on it. (A single click places a number instead, then type its name.)</small>
+            <div id="f-labels" style="display:grid;gap:6px">${form.labels.map((l, i) => `<div class="optrow"><span class="n-badge">${i + 1}</span><input type="text" data-lt="${i}" value="${esc(l.t)}" maxlength="80" placeholder="${l.w ? "Name (optional, it's already on the picture)" : "Name of structure " + (i + 1)}" aria-label="Name of ${l.w ? "box" : "structure"} ${i + 1}"><button type="button" class="xbtn" data-lx="${i}" aria-label="Remove label ${i + 1}">✕</button></div>`).join("")}</div>
             <div><label class="btn small ghost" style="cursor:pointer">Change picture<input type="file" id="f-picfile" accept="image/*" hidden></label></div>`
           : `<label class="drop" id="f-picdrop" for="f-picfile"><input type="file" id="f-picfile" accept="image/*"><span><b>Choose a picture</b> or drop it here</span><small>A diagram, an atlas page, an X-ray… It is saved on this device.</small></label>`}</div>`;
         return html; })()}
@@ -1569,8 +1578,16 @@ My notes:
     if ($("f-cardback")) $("f-cardback").oninput = (e) => { form.back = e.target.value; };
     if ($("f-picfile")) $("f-picfile").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { captureForm(); form.pic = await shrinkImage(f); form.labels = []; renderAdd(); } catch (er) { $("f-err").textContent = "That picture couldn't be opened. Try a JPG or PNG."; } };
     if ($("f-picdrop")) { const d = $("f-picdrop"); d.ondragover = (e) => { e.preventDefault(); d.classList.add("over"); }; d.ondragleave = () => d.classList.remove("over"); d.ondrop = async (e) => { e.preventDefault(); d.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) { try { captureForm(); form.pic = await shrinkImage(f); form.labels = []; renderAdd(); } catch (er) { $("f-err").textContent = "That picture couldn't be opened."; } } }; }
-    if ($("f-lab")) $("f-lab").onclick = (e) => { const r = $("f-lab").querySelector("img").getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100; if (x < 0 || x > 100 || y < 0 || y > 100) return; captureForm(); form.labels.push({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, t: "" }); renderAdd(); const ins = document.querySelectorAll("[data-lt]"); ins[ins.length - 1].focus(); };
-    document.querySelectorAll("[data-lt]").forEach((inp) => { inp.oninput = () => { form.labels[+inp.dataset.lt].t = inp.value; const pin = $("f-lab").querySelectorAll(".pin")[+inp.dataset.lt]; let nm = pin.querySelector(".nm"); if (!nm) { nm = document.createElement("span"); nm.className = "nm"; pin.appendChild(nm); } nm.textContent = inp.value; }; inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } }; });
+    if ($("f-lab")) { const lab = $("f-lab"); let st = null, box = null;
+      const pt = (e) => { const r = lab.querySelector("img").getBoundingClientRect(); return { x: Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)), y: Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100)) }; };
+      lab.onpointerdown = (e) => { if (e.button > 0) return; e.preventDefault(); st = pt(e); lab.setPointerCapture(e.pointerId); box = document.createElement("div"); box.className = "drawing"; lab.appendChild(box); };
+      lab.onpointermove = (e) => { if (!st) return; const c = pt(e); Object.assign(box.style, { left: Math.min(st.x, c.x) + "%", top: Math.min(st.y, c.y) + "%", width: Math.abs(c.x - st.x) + "%", height: Math.abs(c.y - st.y) + "%" }); };
+      lab.onpointerup = (e) => { if (!st) return; const c = pt(e), r2 = (v) => Math.round(v * 100) / 100; const w = Math.abs(c.x - st.x), hh = Math.abs(c.y - st.y); const s0 = st; st = null; box.remove(); captureForm();
+        if (w > 1.5 && hh > 1.5) form.labels.push({ x: r2(Math.min(s0.x, c.x)), y: r2(Math.min(s0.y, c.y)), w: r2(w), h: r2(hh), t: "" });
+        else form.labels.push({ x: r2(s0.x), y: r2(s0.y), t: "" });
+        renderAdd(); const ins = document.querySelectorAll("[data-lt]"); const last = ins[ins.length - 1]; if (last && !form.labels[form.labels.length - 1].w) last.focus(); };
+      lab.onpointercancel = () => { st = null; if (box) box.remove(); }; }
+    document.querySelectorAll("[data-lt]").forEach((inp) => { inp.oninput = () => { form.labels[+inp.dataset.lt].t = inp.value; const pin = $("f-lab").querySelectorAll(".pin, .tape")[+inp.dataset.lt]; if (!pin || pin.classList.contains("tape")) return; let nm = pin.querySelector(".nm"); if (!nm) { nm = document.createElement("span"); nm.className = "nm"; pin.appendChild(nm); } nm.textContent = inp.value; }; inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } }; });
     document.querySelectorAll("[data-lx]").forEach((b) => b.onclick = () => { captureForm(); form.labels.splice(+b.dataset.lx, 1); renderAdd(); });
     $("f-subject").onchange = (e) => { const v = e.target.value; addDraft.newSubject = v === "__new"; if (v !== "__new") addDraft.subject = v; captureForm(); renderAdd(); };
     $("f-topic").oninput = (e) => { addDraft.topic = e.target.value; };
@@ -1643,7 +1660,7 @@ My notes:
       if (!(form.back || "").trim()) { err.textContent = "Write the back of the card."; $("f-cardback").focus(); return; }
     } else if (ty === "image") {
       if (!form.pic) { err.textContent = "Choose a picture first."; return; }
-      if (!form.labels.some((l) => l.t.trim())) { err.textContent = "Click on the picture to add a label, and type its name."; return; }
+      if (!form.labels.some((l) => l.w || l.t.trim())) { err.textContent = "Drag a box over at least one word on the picture (or click to place a named number)."; return; }
       if (!form.q.trim()) form.q = "Name the structures";
     }
     err.textContent = "";
@@ -1665,7 +1682,7 @@ My notes:
         if (ty === "image") {
           let ref = form.picRef && form.pic === form.picOrig ? form.picRef : null;
           if (!ref) { ref = "pic-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { localStorage.setItem(KEY + "-" + ref, form.pic); } catch (e2) { err.textContent = "Your browser storage is full. Delete some picture questions or use a smaller picture."; $("f-save").disabled = false; $("f-save").textContent = "Save question"; return; } }
-          rec.pic = ref; rec.labels = form.labels.filter((l) => l.t.trim()).map((l) => ({ x: l.x, y: l.y, t: l.t.trim().slice(0, 80) }));
+          rec.pic = ref; rec.labels = form.labels.filter((l) => l.w || l.t.trim()).map((l) => Object.assign({ x: l.x, y: l.y, t: l.t.trim().slice(0, 80) }, l.w ? { w: l.w, h: l.h } : {}));
         }
       }
       if (editing) {
