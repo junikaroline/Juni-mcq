@@ -346,6 +346,20 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   .folders.closed .fhead { padding-bottom: 0; }
   .ftoggle { display: inline-flex; }
 }
+.sd-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.chip.newdeck { border-style: dashed; background: transparent; color: var(--muted); }
+.iedit { display: grid; gap: 10px; }
+.iedit label { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.iedit textarea, .iedit input[type=text] { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+.iedit textarea { resize: vertical; min-height: 64px; }
+.iopt { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+.iopt .ok { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 700; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.iopt .ok input { width: 18px; height: 18px; accent-color: var(--good); }
+.iopt .rm { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 4px 6px; border-radius: 6px; }
+.iopt .rm:hover { color: var(--bad); background: var(--surface-2); }
+.iedit .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.iedit .err { color: var(--bad); font-size: .85rem; min-height: 1em; }
+.edited-tag { font-size: .72rem; font-weight: 700; color: var(--vein); }
 </style>
 
 <header class="top"><div class="wrap">
@@ -383,6 +397,9 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   let editing = null; // question being edited in the form
   const saveProgress = () => store(KEY + "-progress", progress);
   const saveUi = () => store(KEY + "-ui", ui);
+  let qEdits = load(KEY + "-qedits", {}); // my own changes to built-in or classmates' questions { qid: { q, o, a, e } }
+  let subdecks = load(KEY + "-subdecks", []); // [{ id, subject, exam, name }] empty topics made by the person
+  const saveSubdecks = () => store(KEY + "-subdecks", subdecks);
   const saveLocal = () => { store(KEY + "-localqs", localQs); store(KEY + "-localsubjects", localSubjects); };
 
   // ---- shared data (db) ----
@@ -418,6 +435,16 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     });
     const ord = ui.subjOrder || [];
     SUBJECTS.sort((a, b) => { const ia = ord.indexOf(a.id), ib = ord.indexOf(b.id); return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib); });
+    subdecks.forEach((d) => {
+      const s = subjMap.get(d.subject); if (!s || !d.name) return;
+      const ename = String(d.exam || "My questions").trim() || "My questions";
+      let ex = s.exams.find((e) => e.name.toLowerCase() === ename.toLowerCase());
+      if (!ex) { ex = { id: "c-" + slug(ename), name: ename, note: "Added by you", topics: [], custom: true }; s.exams.push(ex); }
+      const low = d.name.toLowerCase();
+      if (!ex.topics.some((t) => t.title.toLowerCase() === low || t.short.toLowerCase() === low))
+        ex.topics.push({ id: "c-" + s.id + "-" + ex.id + "-" + slug(d.name), group: ex.custom ? "Topics" : "Added by you and friends", title: d.name, short: d.name, color: s.color, recap: [], qs: [], custom: true });
+    });
+    SUBJECTS.forEach((s) => s.exams.forEach((ex) => ex.topics.forEach((t) => t.qs.forEach((q) => { const ov = qEdits[q.id]; if (ov && Array.isArray(ov.o) && Array.isArray(ov.a)) Object.assign(q, ov, { edited: true }); }))));
     SUBJECTS.forEach((s) => { s.count = 0; s.exams.forEach((ex) => { let n = 0; ex.topics.forEach((t) => t.qs.forEach((q) => { n++; q.num = n; q.topicId = t.id; q.examId = ex.id; QMAP[q.id] = q; })); ex.count = n; s.count += n; }); });
   }
   const examQs = (ex) => ex.topics.flatMap((t) => t.qs);
@@ -863,7 +890,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     const examTabs = s.exams.length ? `<div class="exams" role="tablist" aria-label="Exams">${s.exams.map((e) => { const x = stats(examQs(e));
       return `<button class="exam" role="tab" data-ex="${esc(e.id)}" aria-selected="${e === ex}"><span class="ek">Exam</span><b>${esc(e.name)}</b>${e.note ? `<small>${esc(e.note)}</small>` : ""}<span class="em">${e.count} questions · ${x.done} answered</span></button>`; }).join("")}</div>` : "";
     let body = "";
-    if (ex && ex.count) {
+    if (ex && ex.topics.length) {
       const groups = [];
       ex.topics.forEach((t) => { let g = groups.find((g) => g.name === t.group); if (!g) groups.push(g = { name: t.group, ts: [] }); g.ts.push(t); });
       const chipsHtml = groups.map((g) => `<div><div class="glabel">${esc(g.name)}</div><div class="chips">${g.ts.map((t) => {
@@ -871,7 +898,8 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
         return `<button class="chip ${x.total && x.done === x.total ? "done" : ""}" style="--c:${esc(t.color || s.color)}" data-t="${esc(t.id)}" aria-pressed="${t.id === tsel}"><span class="dot"></span>${esc(t.short)}<span class="ct">${x.done}/${x.total}</span></button>`;
       }).join("")}</div></div>`).join("");
       const mixChip = ex.count >= 5 ? `<div><div class="glabel">Exam mode</div><div class="chips"><button class="chip" style="--c:var(--ink)" data-t="mix" aria-pressed="${tsel === "mix"}"><span class="dot"></span>Mixed ${Math.min(20, ex.count)} from ${esc(ex.name)}</button></div></div>` : "";
-      body = `<div class="topics">${chipsHtml}${mixChip}</div>
+      const ndChip = `<button class="chip newdeck" id="s-newdeck2">+ New subdeck</button></div></div>`;
+      body = `<div class="topics">${chipsHtml.slice(0, chipsHtml.lastIndexOf("</div></div>")) + ndChip}${mixChip}</div>
         <div class="tools">
           <div class="seg" role="group" aria-label="Which questions to show">
             <button data-f="all" aria-pressed="${ui.filter === "all"}">All</button>
@@ -882,10 +910,10 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
           <button class="btn small ghost" id="s-add" style="margin-left:auto">+ Add to ${esc(ex.name)}</button>
         </div>
         <section id="topic"></section>`;
-    } else body = `<div class="empty" style="margin-top:28px"><h3>No questions in ${esc(s.name)} yet</h3><p>Write the first one and name the exam it belongs to.</p><button class="btn tint" id="s-add">+ Add a question</button></div>`;
+    } else body = `<div class="empty" style="margin-top:28px"><h3>No questions in ${esc(s.name)} yet</h3><p>Write the first one, or make subdecks first (one for each topic) and fill them later.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn tint" id="s-add">+ Add a question</button><button class="btn" id="s-newdeck3">+ New subdeck</button></div></div>`;
     $("app").innerHTML = `
       <section class="band"><div class="wrap">
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="back" id="back">← All subjects</button><button class="back" id="s-edit">✎ Edit subject</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="back" id="back">← All subjects</button><button class="back" id="s-edit">✎ Edit subject</button><button class="back" id="s-newdeck">+ New subdeck</button></div>
         <h1>${esc(s.name)}</h1>
         <div class="score" aria-live="polite">
           <span>${s.count} questions · ${s.exams.length} exam${s.exams.length === 1 ? "" : "s"}</span><span>Answered <b>${st.done}</b></span><span>Fully correct <b>${st.good}</b></span>
@@ -898,11 +926,57 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     if (openEditorFor === s.id) { openEditorFor = null; subjectEditor(s); }
     $("s-add").onclick = () => { addDraft.subject = s.id; addDraft.exam = ex ? ex.name : ""; addDraft.topic = ex && tsel && tsel !== "mix" ? (ex.topics.find((t) => t.id === tsel) || {}).title || "" : ""; go("add"); };
     $("app").querySelectorAll("[data-ex]").forEach((b) => b.onclick = () => { ui.exam[s.id] = b.dataset.ex; saveUi(); renderSubject(s.id); });
-    if (!ex || !ex.count) return;
+    ["s-newdeck", "s-newdeck2", "s-newdeck3"].forEach((k) => { if ($(k)) $(k).onclick = () => subdeckForm(s, ex); });
+    if (!ex || !ex.topics.length) return;
     const jump = () => { $("topic").scrollIntoView({ block: "start" }); window.scrollBy(0, -70); };
     $("app").querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { ui.topic[tkey] = b.dataset.t; if (b.dataset.t === "mix") mixes[tkey] = pickMix(ex); saveUi(); renderSubject(s.id); jump(); });
     $("app").querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { ui.filter = b.dataset.f; saveUi(); renderSubject(s.id); });
     renderTopic(s, ex, tkey, tsel);
+  }
+
+  function subdeckForm(s, ex, renameT) {
+    const box = $("s-editbox"); if (!box) return;
+    const exams = s.exams.map((e) => e.name);
+    box.innerHTML = `<form class="form" id="sd-form" style="max-width:none;padding:18px 0 4px" novalidate>
+      <div class="row2">
+        <div class="field"><label for="sd-name">${renameT ? "New subdeck name" : "Subdeck name (a topic)"}</label><input type="text" id="sd-name" maxlength="80" placeholder="e.g. Brachial plexus" value="${renameT ? esc(renameT.title) : ""}"></div>
+        ${renameT ? "" : `<div class="field"><label for="sd-exam">Which exam is it for?</label><input type="text" id="sd-exam" list="sd-exams" maxlength="60" placeholder="e.g. Colloquium II" value="${esc(ex ? ex.name : "")}"><datalist id="sd-exams">${exams.map((n) => `<option value="${esc(n)}">`).join("")}</datalist></div>`}
+      </div>
+      <div class="actions"><button type="submit" class="btn tint">${renameT ? "Save name" : "Make subdeck"}</button><button type="button" class="btn ghost" id="sd-cancel">Cancel</button></div>
+      <small style="color:var(--muted)">${renameT ? "Questions you added keep working under the new name." : "A subdeck is a small deck of questions about one topic. You can fill it right after."}</small>
+    </form>`;
+    $("sd-cancel").onclick = () => { box.innerHTML = ""; };
+    $("sd-name").focus();
+    $("sd-form").onsubmit = (e) => {
+      e.preventDefault();
+      const name = $("sd-name").value.trim().slice(0, 80); if (!name) { $("sd-name").focus(); return; }
+      if (renameT) {
+        const old = renameT.title.toLowerCase();
+        localQs.forEach((q) => { if (q.subject === s.id && String(q.exam || "My questions").toLowerCase() === ex.name.toLowerCase() && String(q.topic || "General").toLowerCase() === old) q.topic = name; }); saveLocal();
+        subdecks.forEach((d) => { if (d.subject === s.id && String(d.exam).toLowerCase() === ex.name.toLowerCase() && d.name.toLowerCase() === old) d.name = name; }); saveSubdecks();
+        build(); const ne = s.exams && SUBJECTS.find((x) => x.id === s.id).exams.find((x) => x.name === ex.name);
+        const nt = ne && ne.topics.find((t) => t.title === name); if (nt) { ui.topic[s.id + "/" + ne.id] = nt.id; saveUi(); }
+        renderSubject(s.id); toast("Subdeck renamed."); return;
+      }
+      const exam = ($("sd-exam").value.trim() || "My questions").slice(0, 60);
+      subdecks.push({ id: Date.now().toString(36), subject: s.id, exam, name }); saveSubdecks(); build();
+      const s2 = SUBJECTS.find((x) => x.id === s.id), e2 = s2.exams.find((x) => x.name.toLowerCase() === exam.toLowerCase());
+      const t2 = e2 && e2.topics.find((t) => t.title.toLowerCase() === name.toLowerCase());
+      if (e2) { ui.exam[s.id] = e2.id; if (t2) ui.topic[s.id + "/" + e2.id] = t2.id; saveUi(); }
+      renderSubject(s.id); toast(`Subdeck "${name}" made. Add its first question!`);
+    };
+  }
+  function deleteSubdeck(s, ex, t, zone) {
+    const mine = t.qs.filter((q) => q.src === "local").length, others = t.qs.length - mine;
+    zone.innerHTML = `<span class="confirm">Delete "${esc(t.title)}"${mine ? ` and the ${mine} question${mine === 1 ? "" : "s"} in it` : ""}?${others ? ` (${others} shared question${others === 1 ? "" : "s"} stay.)` : ""} <button type="button" class="btn small tint" id="sd-dy" style="--sc:var(--bad)">Delete</button><button type="button" class="btn small" id="sd-dn">Keep</button></span>`;
+    $("sd-dn").onclick = () => renderSubject(s.id);
+    $("sd-dy").onclick = () => {
+      const low = t.title.toLowerCase(), el = ex.name.toLowerCase();
+      t.qs.forEach((q) => { if (q.src === "local") delete progress[q.id]; }); saveProgress();
+      localQs = localQs.filter((q) => !(q.subject === s.id && String(q.exam || "My questions").toLowerCase() === el && String(q.topic || "General").toLowerCase() === low)); saveLocal();
+      subdecks = subdecks.filter((d) => !(d.subject === s.id && String(d.exam).toLowerCase() === el && d.name.toLowerCase() === low)); saveSubdecks();
+      build(); renderSubject(s.id); toast(`Subdeck "${t.title}" deleted.`);
+    };
   }
 
   function topicList(ex, tkey, tsel) {
@@ -921,9 +995,9 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     box.innerHTML = `
       <div class="thead"><h2>${esc(t.title)}</h2><p>${tsel === "mix" ? base.length + " random questions from this exam only." : base.length + " question" + (base.length === 1 ? "" : "s") + " · " + esc(ex.name)}</p>
         ${recap ? `<details class="recap"><summary>Quick recap before you start</summary><div class="recap-grid">${recap}</div></details>` : ""}
-        ${tsel === "mix" ? `<div><button class="btn small" id="newmix" style="margin-top:8px">Draw a new set</button></div>` : ""}
+        ${tsel === "mix" ? `<div><button class="btn small" id="newmix" style="margin-top:8px">Draw a new set</button></div>` : `<div class="sd-tools"><button class="btn small tint" id="sd-add">+ Add a question here</button>${t.custom ? `<span id="sd-zone" style="display:inline-flex;gap:6px;flex-wrap:wrap"><button class="btn small ghost" id="sd-ren">✎ Rename subdeck</button><button class="btn small ghost" id="sd-del" style="color:var(--bad)">Delete subdeck</button></span>` : ""}</div>`}
       </div>
-      <div class="qs">${list.length ? list.map(cardHtml).join("") : `<div class="empty">${emptyMsg}</div>`}</div>
+      <div class="qs">${list.length ? list.map(cardHtml).join("") : `<div class="empty">${base.length ? emptyMsg : "This subdeck is empty. Press \u201c+ Add a question here\u201d to write its first question."}</div>`}</div>
       <nav class="tnav">
         ${tsel === "mix" ? "<span></span>" : `<button class="btn" id="prev" ${idx <= 0 ? "disabled" : ""}>← Previous topic</button>
         <button class="btn tint" id="next" ${idx >= ex.topics.length - 1 ? "disabled" : ""}>Next topic →</button>`}
@@ -932,6 +1006,9 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     if ($("newmix")) $("newmix").onclick = () => { mixes[tkey] = pickMix(ex); renderTopic(s, ex, tkey, tsel); };
     const move = (d) => { ui.topic[tkey] = ex.topics[idx + d].id; saveUi(); renderSubject(s.id); $("topic").scrollIntoView({ block: "start" }); window.scrollBy(0, -70); };
     if ($("prev")) { $("prev").onclick = () => move(-1); $("next").onclick = () => move(1); }
+    if ($("sd-add")) $("sd-add").onclick = () => { addDraft.subject = s.id; addDraft.newSubject = false; addDraft.exam = ex.name; addDraft.topic = t.title; go("add"); };
+    if ($("sd-ren")) $("sd-ren").onclick = () => { subdeckForm(s, ex, t); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    if ($("sd-del")) $("sd-del").onclick = () => deleteSubdeck(s, ex, t, $("sd-zone"));
     bindReset(s, base);
   }
   function bindReset(s, base) {
@@ -969,7 +1046,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     const foot = checked
       ? `<span class="verdict ${p.r}">${verdict[p.r]}</span><button class="btn small ghost" data-retry="${esc(q.id)}">Try again</button>`
       : `<button class="btn small tint" style="--sc:var(--tc)" data-check="${esc(q.id)}" ${sel.length ? "" : "disabled"}>Check</button>`;
-    const meta = `<span>Select all that apply</span>${q.tag ? `<span class="qtag">${esc(q.tag)}</span>` : ""}${q.custom ? `<span class="who">${esc(whoLabel(q))}</span>` : ""}${canDelete(q) ? `<span class="delzone" data-delzone="${esc(q.id)}"><button class="linkish" data-edit="${esc(q.id)}">Edit</button> <button class="linkish" data-del="${esc(q.id)}">Delete</button></span>` : ""}`;
+    const meta = `<span>Select all that apply</span>${q.tag ? `<span class="qtag">${esc(q.tag)}</span>` : ""}${q.custom ? `<span class="who">${esc(whoLabel(q))}</span>` : ""}${q.edited ? `<span class="edited-tag">Edited by you</span>` : ""}<span class="delzone" data-delzone="${esc(q.id)}"><button class="linkish" data-iedit="${esc(q.id)}">✎ Edit</button>${canDelete(q) ? ` <button class="linkish" data-del="${esc(q.id)}">Delete</button>` : ""}</span>`;
     const expl = q.e ? esc(q.e) : (q.a.map((i) => esc(q.o[i])).join(" · "));
     return `<article class="card ${checked ? p.r : ""}" id="card-${esc(q.id)}">
       <div class="qtop"><span class="qnum">${q.num}</span><p class="stem">${esc(q.q)}</p></div>
@@ -998,6 +1075,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
       redrawCard(id); refreshCounts();
     });
     root.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => startEdit(QMAP[b.dataset.edit]));
+    root.querySelectorAll("[data-iedit]").forEach((b) => b.onclick = () => inlineEdit(b.dataset.iedit));
     root.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => {
       const id = b.dataset.del, z = root.querySelector(`[data-delzone="${CSS.escape(id)}"]`);
       z.innerHTML = `<span class="confirm">Delete this question for everyone who sees it? <button class="btn small tint" data-dy>Delete</button><button class="btn small" data-dn>Keep</button></span>`;
@@ -1014,6 +1092,56 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   function refreshCounts() {
     const r = route(); if (r.v !== "subject") return;
     const y = window.scrollY; renderSubject(r.id); window.scrollTo(0, y);
+  }
+
+  // ---- edit a question right inside its card ----
+  function inlineEdit(id) {
+    const q = QMAP[id], card = $("card-" + id); if (!q || !card) return;
+    let opts = q.o.map((t, i) => ({ t, c: q.a.includes(i) }));
+    const draw = () => {
+      card.innerHTML = `<form class="iedit" novalidate>
+        <div><label for="ie-q-${esc(id)}">Question</label><textarea id="ie-q-${esc(id)}" data-ie="q" maxlength="1200">${esc(q._dq != null ? q._dq : q.q)}</textarea></div>
+        <div style="display:grid;gap:6px"><label>Answers (tick every correct one)</label>
+          ${opts.map((o, i) => `<div class="iopt"><b>${L[i]}.</b><input type="text" data-io="${i}" maxlength="400" value="${esc(o.t)}" aria-label="Answer ${L[i]}"><span style="display:flex;gap:2px;align-items:center"><label class="ok"><input type="checkbox" data-ic="${i}" ${o.c ? "checked" : ""}>Correct</label>${opts.length > 2 ? `<button type="button" class="rm" data-ir="${i}" aria-label="Remove answer ${L[i]}">✕</button>` : ""}</span></div>`).join("")}
+          ${opts.length < L.length ? `<div><button type="button" class="btn small ghost" data-iadd>+ Add an answer</button></div>` : ""}</div>
+        <div><label for="ie-e-${esc(id)}">Explanation (optional)</label><textarea id="ie-e-${esc(id)}" data-ie="e" maxlength="2000" placeholder="Why the answer is right">${esc(q._de != null ? q._de : (q.e || ""))}</textarea></div>
+        <div class="err" role="alert"></div>
+        <div class="acts"><button type="submit" class="btn tint" style="--sc:var(--tc)">Save changes</button><button type="button" class="btn ghost" data-icancel>Cancel</button>
+          ${q.edited && qEdits[id] ? `<button type="button" class="btn ghost small" data-iundo style="margin-left:auto">Undo my changes</button>` : ""}
+          ${q.custom && canDelete(q) ? `<button type="button" class="linkish" data-ifull style="margin-left:auto;font-size:.82rem">Move to another exam or topic</button>` : ""}</div>
+        ${!q.custom || !canDelete(q) ? `<small style="color:var(--muted)">This is a built-in question, so your change is saved in this browser only.</small>` : ""}
+      </form>`;
+      const grab = () => { card.querySelectorAll("[data-io]").forEach((x) => { opts[+x.dataset.io].t = x.value; }); card.querySelectorAll("[data-ic]").forEach((x) => { opts[+x.dataset.ic].c = x.checked; }); q._dq = card.querySelector('[data-ie="q"]').value; q._de = card.querySelector('[data-ie="e"]').value; };
+      card.querySelectorAll("[data-ir]").forEach((b) => b.onclick = () => { grab(); opts.splice(+b.dataset.ir, 1); keep(); draw(); });
+      const add = card.querySelector("[data-iadd]"); if (add) add.onclick = () => { grab(); opts.push({ t: "", c: false }); keep(); draw(); const ins = card.querySelectorAll("[data-io]"); ins[ins.length - 1].focus(); };
+      card.querySelector("[data-icancel]").onclick = () => { delete q._dq; delete q._de; redrawCard(id); };
+      const undo = card.querySelector("[data-iundo]"); if (undo) undo.onclick = () => { delete qEdits[id]; store(KEY + "-qedits", qEdits); afterSave(id, "Back to the original question."); };
+      const full = card.querySelector("[data-ifull]"); if (full) full.onclick = () => startEdit(q);
+      card.querySelector("form").onsubmit = async (e) => {
+        e.preventDefault(); grab();
+        const err = card.querySelector(".err"), text = (q._dq || "").trim(), ex = (q._de || "").trim();
+        const list = opts.map((o) => ({ t: o.t.trim(), c: o.c })).filter((o) => o.t);
+        if (!text) { err.textContent = "Write the question first."; return; }
+        if (list.length < 2) { err.textContent = "A question needs at least 2 answers."; return; }
+        if (!list.some((o) => o.c)) { err.textContent = "Tick at least one correct answer."; return; }
+        const rec = { q: text.slice(0, 1200), o: list.map((o) => o.t.slice(0, 400)), a: list.map((o, i) => o.c ? i : -1).filter((i) => i >= 0), e: ex.slice(0, 2000) };
+        const btn = card.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = "Saving…";
+        try {
+          if (q.src === "local") { const i = localQs.findIndex((x) => x.id === q.rawId); if (i >= 0) Object.assign(localQs[i], rec); saveLocal(); }
+          else if (q.src === "shared" && canDelete(q)) { const ok = await writeShared(() => db.doc("questions/" + q.rawId).set(rec, { merge: true })); if (ok) { const sx = sharedQs.find((x) => x.id === q.rawId); if (sx) Object.assign(sx, rec); } else { qEdits[id] = rec; store(KEY + "-qedits", qEdits); } }
+          else { qEdits[id] = rec; store(KEY + "-qedits", qEdits); }
+          delete q._dq; delete q._de; afterSave(id, "Question saved.");
+        } catch (e2) { err.textContent = "That did not save. Try again."; btn.disabled = false; btn.textContent = "Save changes"; }
+      };
+      card.querySelector('[data-ie="q"]').focus();
+    };
+    const keep = () => {};
+    draw();
+  }
+  function afterSave(id, msg) {
+    delete progress[id]; delete pending[id]; delete order[id]; saveProgress();
+    build(); if (QMAP[id]) redrawCard(id); else softRender();
+    refreshCounts(); toast(msg);
   }
 
   function startEdit(q) {
