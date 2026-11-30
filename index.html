@@ -392,6 +392,38 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
 .pv label.o { display: flex; gap: 8px; align-items: center; font-size: .9rem; padding: 3px 0 3px 28px; cursor: pointer; }
 .pv label.o input { accent-color: var(--good); width: 16px; height: 16px; }
 .pv .warn { color: var(--bad); font-size: .8rem; font-weight: 700; padding-left: 28px; }
+.typesel { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; font-weight: 700; color: var(--muted); }
+.typesel select, #f-type { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 .9rem var(--body); }
+.qkind { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--tc); }
+.cloze { font-size: 1.05rem; line-height: 2.1; margin: 8px 0 4px; }
+.cloze .blank { font: inherit; font-weight: 700; padding: 2px 8px; border: 0; border-bottom: 2px solid var(--tc); background: var(--surface-2); border-radius: 6px 6px 0 0; color: var(--ink); min-width: 4ch; max-width: 100%; }
+.cloze .blank:focus { outline: 2px solid var(--tc); outline-offset: 1px; }
+.blank-r { font-weight: 800; padding: 2px 8px; border-radius: 6px; }
+.blank-r.ok { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+.blank-r.no { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); text-decoration: line-through; }
+.blank-fix { font-weight: 800; color: var(--good); margin-left: 4px; }
+.blank-fix::before { content: "→ "; color: var(--muted); font-weight: 600; }
+.flip { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); min-height: 150px; display: grid; cursor: pointer; overflow: hidden; margin: 8px 0 4px; }
+.flip:focus-visible { outline: 3px solid var(--tc); outline-offset: 2px; }
+.flip .side { padding: 18px 20px; display: grid; gap: 6px; align-content: center; text-align: center; }
+.flip .side p { margin: 0; font-size: 1.15rem; white-space: pre-wrap; }
+.flip .back { border-top: 2px dashed var(--line); background: color-mix(in srgb, var(--tc) 7%, var(--bg)); }
+.flip .sk { font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.lab { position: relative; margin: 8px 0 4px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #fff; line-height: 0; }
+.lab img { width: 100%; height: auto; display: block; }
+.lab.edit { cursor: crosshair; }
+.pin { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; border: 0; padding: 0; background: none; cursor: pointer; line-height: 1.2; z-index: 1; }
+.pin .n { width: 26px; height: 26px; border-radius: 50%; background: var(--tc, var(--artery)); color: #fff; font: 800 .8rem var(--body); display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.pin .nm { background: rgba(20,28,26,.88); color: #fff; font: 700 .8rem var(--body); padding: 3px 8px; border-radius: 7px; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.pin.next .n { animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { to { box-shadow: 0 0 0 6px color-mix(in srgb, var(--tc, var(--artery)) 35%, transparent); } }
+.lablist { margin: 6px 0 0; padding-left: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 14px; font-size: .9rem; }
+.lablist li { display: flex; gap: 8px; }
+.lablist b { color: var(--muted); min-width: 1.6em; }
+.lablist .hid { color: var(--muted); letter-spacing: .2em; }
+.hint { font-size: .78rem; color: var(--muted); }
+.kbd { display: inline-block; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font: 700 .75rem var(--body); background: var(--surface); }
+.n-badge { width: 26px; height: 26px; border-radius: 50%; background: var(--sc, var(--artery)); color: #fff; display: grid; place-items: center; font: 800 .8rem var(--body); flex: none; }
 </style>
 
 <header class="top"><div class="wrap">
@@ -463,7 +495,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
       const low = tname.toLowerCase();
       let t = ex.topics.find((t) => t.title.toLowerCase() === low || t.short.toLowerCase() === low);
       if (!t) { t = { id: "c-" + s.id + "-" + ex.id + "-" + slug(tname), group: ex.custom ? "Topics" : "Added by you and friends", title: tname, short: tname, color: s.color, recap: [], qs: [], custom: true }; ex.topics.push(t); }
-      t.qs.push({ id: (q.src === "shared" ? "s-" : "l-") + q.id, rawId: q.id, q: q.q, o: q.o, a: q.a, e: q.e || "", src: q.src, by: q.by, at: q.at, custom: true, subject: q.subject, exam: ename, topic: tname });
+      t.qs.push({ id: (q.src === "shared" ? "s-" : "l-") + q.id, rawId: q.id, q: q.q, o: q.o, a: q.a, e: q.e || "", src: q.src, by: q.by, at: q.at, custom: true, subject: q.subject, exam: ename, topic: tname, type: q.type || "mcq", back: q.back, pic: q.pic, labels: q.labels });
     });
     const ord = ui.subjOrder || [];
     SUBJECTS.sort((a, b) => { const ia = ord.indexOf(a.id), ib = ord.indexOf(b.id); return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib); });
@@ -786,7 +818,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     $("h-add").onclick = () => go("add");
     $("h-stats").onclick = () => go("stats");
     $("h-grow").onclick = () => go("grow");
-        $("h-newsubj").onclick = () => { addDraft.newSubject = true; go("add"); };
+        $("h-newsubj").onclick = () => { addDraft.newSubject = true; addDraft.lock = false; go("add"); };
     bindFolders();
     if ($("h-homeedit")) $("h-homeedit").onclick = () => { homeEditing = !homeEditing; render(false); };
     if (homeEditing && $("he-done")) {
@@ -827,7 +859,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   }
   function exportSubject(s) {
     const questions = [];
-    s.exams.forEach((ex) => ex.topics.forEach((t) => t.qs.forEach((q) => questions.push({ exam: ex.name, topic: t.title, q: q.q, o: q.o, a: q.a, e: q.e || "" }))));
+    s.exams.forEach((ex) => ex.topics.forEach((t) => t.qs.forEach((q) => questions.push(Object.assign({ exam: ex.name, topic: t.title, q: q.q, o: q.o, a: q.a, e: q.e || "" }, q.type && q.type !== "mcq" ? { type: q.type, back: q.back, pic: getPic(q.pic), labels: q.labels } : {})))));
     const data = { app: "juni-karoline-mcq", version: 1, exported: new Date().toISOString(), subject: { name: s.name, color: s.color, blurb: s.blurb || "" }, questions };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = document.createElement("a"); a.href = url; a.download = (slug(s.name) || "subject") + "-mcq.json"; document.body.appendChild(a); a.click(); a.remove();
@@ -844,9 +876,13 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     const have = new Set((s ? allQs(s) : []).map((q) => String(q.q).trim().toLowerCase()));
     let added = 0;
     d.questions.forEach((q, i) => {
-      if (!q || typeof q.q !== "string" || !Array.isArray(q.o) || !Array.isArray(q.a) || q.o.length < 2) return;
-      const key = q.q.trim().toLowerCase(); if (!key || have.has(key)) return; have.add(key);
-      const a = q.a.filter((x) => Number.isInteger(x) && x >= 0 && x < q.o.length); if (!a.length) return;
+      const kind = ["cloze", "card", "image"].includes(q && q.type) ? q.type : "mcq";
+      if (!q || typeof q.q !== "string" || (kind === "mcq" && (!Array.isArray(q.o) || !Array.isArray(q.a) || q.o.length < 2))) return;
+      const key = q.q.trim().toLowerCase() + (kind === "image" ? i : ""); if (!key || have.has(key)) return; have.add(key);
+      const a = kind === "mcq" ? q.a.filter((x) => Number.isInteger(x) && x >= 0 && x < q.o.length) : []; if (kind === "mcq" && !a.length) return;
+      if (kind !== "mcq") { const extra = { type: kind }; if (kind === "card") extra.back = String(q.back || "").slice(0, 1500);
+        if (kind === "image") { if (!/^data:image\//.test(q.pic || "") || !Array.isArray(q.labels)) return; const ref = "pic-" + Date.now().toString(36) + i.toString(36); try { localStorage.setItem(KEY + "-" + ref, q.pic); } catch (e) { return; } extra.pic = ref; extra.labels = q.labels.filter((l) => l && l.t).map((l) => ({ x: +l.x || 0, y: +l.y || 0, t: String(l.t).slice(0, 80) })); }
+        localQs.push(Object.assign({ id: Date.now().toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 5), src: "local", subject: id, subjectName: name, exam: String(q.exam || "My questions").slice(0, 60), topic: String(q.topic || "General").slice(0, 60), q: q.q.slice(0, 1500), o: [], a: [], e: String(q.e || "").slice(0, 2000), at: Date.now() + i }, extra)); added++; return; }
       localQs.push({ id: Date.now().toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 5), src: "local", subject: id, subjectName: name, exam: String(q.exam || "My questions").slice(0, 60), topic: String(q.topic || "General").slice(0, 60), q: q.q.slice(0, 1200), o: q.o.map((x) => String(x).slice(0, 400)), a, e: String(q.e || "").slice(0, 2000), at: Date.now() + i });
       added++;
     });
@@ -961,6 +997,9 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
             <button data-f="open" aria-pressed="${ui.filter === "open"}">Not answered</button>
             <button data-f="wrong" aria-pressed="${ui.filter === "wrong"}">My mistakes</button>
           </div>
+          ${(() => { const all = examQs(ex), cnt = (k) => all.filter((q) => (q.type || "mcq") === k).length, kinds = Object.keys(TYPE_NAMES).filter((k) => cnt(k));
+            if (kinds.length < 2 && (!ui.qtype || ui.qtype === "all")) return "";
+            return `<label class="typesel">Type <select id="f-qtype"><option value="all">All types (${all.length})</option>${Object.keys(TYPE_NAMES).map((k) => `<option value="${k}" ${ui.qtype === k ? "selected" : ""} ${cnt(k) ? "" : "disabled"}>${TYPE_NAMES[k]} (${cnt(k)})</option>`).join("")}</select></label>`; })()}
           <span id="reset-zone"></span>
           <button class="btn small ghost" id="s-add" style="margin-left:auto">+ Add to ${esc(ex.name)}</button>
         </div>
@@ -979,7 +1018,8 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     $("back").onclick = () => go("");
     $("s-edit").onclick = () => subjectEditor(s);
     if (openEditorFor === s.id) { openEditorFor = null; subjectEditor(s); }
-    $("s-add").onclick = () => { addDraft.subject = s.id; addDraft.exam = ex ? ex.name : ""; addDraft.topic = ex && tsel && tsel !== "mix" ? (ex.topics.find((t) => t.id === tsel) || {}).title || "" : ""; go("add"); };
+    { const ct = ex && tsel && tsel !== "mix" ? ex.topics.find((t) => t.id === tsel) : null; addDraft.subject = s.id; addDraft.newSubject = false; addDraft.exam = ex ? ex.name : ""; addDraft.topic = ct ? ct.title : ""; addDraft.lock = !!ct; }
+    $("s-add").onclick = () => { addDraft.subject = s.id; addDraft.exam = ex ? ex.name : ""; addDraft.topic = ex && tsel && tsel !== "mix" ? (ex.topics.find((t) => t.id === tsel) || {}).title || "" : ""; addDraft.newSubject = false; addDraft.lock = !!addDraft.topic; form = null; editing = null; go("add"); };
     $("app").querySelectorAll("[data-ex]").forEach((b) => b.onclick = () => { ui.exam[s.id] = b.dataset.ex; saveUi(); renderSubject(s.id); });
     ["s-newdeck", "s-newdeck2", "s-newdeck3"].forEach((k) => { if ($(k)) $(k).onclick = () => subdeckForm(s, ex); });
     ["s-upload", "s-upload2"].forEach((k) => { if ($(k)) $(k).onclick = () => uploadPanel(s, ex, ex && tsel && tsel !== "mix" ? (ex.topics.find((t) => t.id === tsel) || {}).title || "" : ""); });
@@ -987,6 +1027,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     const jump = () => { $("topic").scrollIntoView({ block: "start" }); window.scrollBy(0, -70); };
     $("app").querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { ui.topic[tkey] = b.dataset.t; if (b.dataset.t === "mix") mixes[tkey] = pickMix(ex); saveUi(); renderSubject(s.id); jump(); });
     $("app").querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { ui.filter = b.dataset.f; saveUi(); renderSubject(s.id); });
+    if ($("f-qtype")) $("f-qtype").onchange = (e) => { ui.qtype = e.target.value; saveUi(); renderSubject(s.id); };
     renderTopic(s, ex, tkey, tsel);
   }
 
@@ -1195,7 +1236,7 @@ My notes:
   function renderTopic(s, ex, tkey, tsel) {
     const t = tsel === "mix" ? { id: "mix", title: "Mixed practice · " + ex.name, color: s.color, recap: [] } : ex.topics.find((x) => x.id === tsel);
     const base = topicList(ex, tkey, tsel);
-    const list = base.filter((q) => ui.filter === "all" ? true : ui.filter === "open" ? !progress[q.id] : (progress[q.id] && progress[q.id].r !== "good"));
+    const list = base.filter((q) => !ui.qtype || ui.qtype === "all" || (q.type || "mcq") === ui.qtype).filter((q) => ui.filter === "all" ? true : ui.filter === "open" ? !progress[q.id] : (progress[q.id] && progress[q.id].r !== "good"));
     const idx = ex.topics.findIndex((x) => x.id === tsel);
     const recap = (t.recap || []).map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v)}</div>`).join("");
     const emptyMsg = ui.filter === "wrong" ? "No mistakes here yet. Answer some questions or switch to All." : "You have answered everything here. Switch to All or My mistakes to review.";
@@ -1216,7 +1257,7 @@ My notes:
     const move = (d) => { ui.topic[tkey] = ex.topics[idx + d].id; saveUi(); renderSubject(s.id); $("topic").scrollIntoView({ block: "start" }); window.scrollBy(0, -70); };
     if ($("prev")) { $("prev").onclick = () => move(-1); $("next").onclick = () => move(1); }
     if ($("sd-up")) $("sd-up").onclick = () => { uploadPanel(s, ex, t.title); window.scrollTo({ top: 0, behavior: "smooth" }); };
-    if ($("sd-add")) $("sd-add").onclick = () => { addDraft.subject = s.id; addDraft.newSubject = false; addDraft.exam = ex.name; addDraft.topic = t.title; go("add"); };
+    if ($("sd-add")) $("sd-add").onclick = () => { addDraft.subject = s.id; addDraft.newSubject = false; addDraft.exam = ex.name; addDraft.topic = t.title; addDraft.lock = true; form = null; editing = null; go("add"); };
     if ($("sd-ren")) $("sd-ren").onclick = () => { subdeckForm(s, ex, t); window.scrollTo({ top: 0, behavior: "smooth" }); };
     if ($("sd-del")) $("sd-del").onclick = () => deleteSubdeck(s, ex, t, $("sd-zone"));
     bindReset(s, base);
@@ -1239,7 +1280,104 @@ My notes:
   }
   function canDelete(q) { return q.src === "local" || (q.src === "shared" && db && (q.by === myId || isEditor)); }
 
+  // ---- other question types: fill in the blanks, flashcards, picture labels ----
+  const TYPE_NAMES = { mcq: "Multiple choice", cloze: "Fill in the missing words", card: "Flashcard", image: "Picture labels" };
+  const pendText = {}, flipped = {}, revealed = {};
+  let activeCard = null;
+  const normAns = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  function clozeParts(text) { const parts = []; let last = 0, m; const re = /\[([^\]]+)\]/g; while ((m = re.exec(text))) { parts.push({ t: text.slice(last, m.index) }); parts.push({ b: m[1] }); last = re.lastIndex; } parts.push({ t: text.slice(last) }); return parts; }
+  const clozeAnswers = (text) => clozeParts(text).filter((x) => x.b != null).map((x) => x.b);
+  const clozeOk = (typed, ans) => ans.split(/\s*[\/|]\s*/).some((a) => normAns(a) && normAns(a) === normAns(typed));
+  function getPic(ref) { if (!ref) return ""; if (String(ref).startsWith("data:")) return ref; try { return localStorage.getItem(KEY + "-" + ref) || ""; } catch (e) { return ""; } }
+  function shrinkImage(file) {
+    return new Promise((res, rej) => { const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { const k = Math.min(1, 1100 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .78)); };
+      im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); }; im.src = url; });
+  }
+  function otherCardHtml(q) {
+    const ty = q.type, p = progress[q.id], done = !!p, id = esc(q.id);
+    const meta = `<span class="qkind">${esc(TYPE_NAMES[ty] || "")}</span>${q.custom ? `<span class="who">${esc(whoLabel(q))}</span>` : ""}<span class="delzone" data-delzone="${id}">${canDelete(q) ? `<button class="linkish" data-iedit="${id}">✎ Edit</button> <button class="linkish" data-del="${id}">Delete</button>` : ""}</span>`;
+    const verdict = { good: ty === "cloze" ? "All correct!" : "You knew it!", part: "Partly right", bad: ty === "cloze" ? "Not quite" : "Not yet, practise again" };
+    let body = "", foot = "";
+    if (ty === "cloze") {
+      const typed = done ? (p.s || []) : (pendText[q.id] || []); let bi = 0;
+      body = `<p class="cloze">${clozeParts(q.q).map((x) => { if (x.t != null) return esc(x.t); const i = bi++, v = typed[i] || "";
+        if (!done) return `<input class="blank" data-cz="${id}" data-b="${i}" value="${esc(v)}" size="${Math.min(30, Math.max(5, x.b.split(/\s*[\/|]\s*/)[0].length + 2))}" aria-label="Missing word ${i + 1}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
+        const ok = clozeOk(v, x.b); return `<span class="blank-r ${ok ? "ok" : "no"}">${esc(v || "—")}</span>${ok ? "" : `<span class="blank-fix">${esc(x.b.split(/\s*[\/|]\s*/)[0])}</span>`}`; }).join("")}</p>`;
+      foot = done ? `<span class="verdict ${p.r}">${verdict[p.r]}</span><button class="btn small ghost" data-retry="${id}">Try again</button>` : `<button class="btn small tint" style="--sc:var(--tc)" data-czcheck="${id}">Check</button><span class="hint">or press <span class="kbd">Enter</span></span>`;
+    } else if (ty === "card") {
+      const fl = done || !!flipped[q.id];
+      body = `<div class="flip" data-flip="${id}" tabindex="0" role="button" aria-label="${fl ? "Card, answer shown" : "Flip card"}"><div class="side front"><span class="sk">Front</span><p>${esc(q.q)}</p></div>${fl ? `<div class="side back"><span class="sk">Back</span><p>${esc(q.back || "")}</p></div>` : ""}</div>`;
+      foot = done ? `<span class="verdict ${p.r}">${verdict[p.r]}</span><button class="btn small ghost" data-retry="${id}">Again</button>`
+        : fl ? `<button class="btn small tint" style="--sc:var(--good)" data-know="${id}" data-k="good">✓ I knew it</button><button class="btn small tint" style="--sc:var(--bad)" data-know="${id}" data-k="bad">✗ Not yet</button>`
+        : `<button class="btn small tint" style="--sc:var(--tc)" data-flipbtn="${id}">Show answer</button><span class="hint">or press <span class="kbd">Space</span></span>`;
+    } else if (ty === "image") {
+      const labels = q.labels || [], rv = new Set(done ? labels.map((_, i) => i) : (revealed[q.id] || [])), next = labels.findIndex((_, i) => !rv.has(i));
+      const src = getPic(q.pic);
+      body = `<p class="stem" style="margin:4px 0 0">${esc(q.q)}</p>
+        ${src ? `<figure class="lab" data-lab="${id}"><img src="${src}" alt="${esc(q.q)}">${labels.map((l, i) => `<button type="button" class="pin ${rv.has(i) ? "on" : ""} ${!done && i === next ? "next" : ""}" style="left:${+l.x}%;top:${+l.y}%" data-pin="${id}" data-i="${i}" aria-label="${rv.has(i) ? esc(l.t) : "Structure " + (i + 1) + ", hidden"}"><span class="n">${i + 1}</span>${rv.has(i) ? `<span class="nm">${esc(l.t)}</span>` : ""}</button>`).join("")}</figure>` : `<div class="empty">The picture is saved in another browser, so it can't be shown here.</div>`}
+        <ol class="lablist">${labels.map((l, i) => `<li><b>${i + 1}.</b>${rv.has(i) ? esc(l.t) : `<span class="hid">• • •</span>`}</li>`).join("")}</ol>`;
+      const all = rv.size >= labels.length;
+      foot = done ? `<span class="verdict ${p.r}">${verdict[p.r]}</span><button class="btn small ghost" data-retry="${id}">Again</button>`
+        : all ? `<button class="btn small tint" style="--sc:var(--good)" data-know="${id}" data-k="good">✓ I knew them</button><button class="btn small tint" style="--sc:var(--bad)" data-know="${id}" data-k="bad">✗ Some were hard</button><button class="btn small ghost" data-revhide="${id}">Hide again</button>`
+        : `<button class="btn small tint" style="--sc:var(--tc)" data-revnext="${id}">Reveal next</button><button class="btn small ghost" data-revall="${id}">Reveal all</button><span class="hint">Press <span class="kbd">Space</span> to reveal the next name, or click a number</span>`;
+    }
+    return `<article class="card ${done ? p.r : ""}" id="card-${id}" data-kind="${ty}">
+      <div class="qtop"><span class="qnum">${q.num}</span>${ty === "image" ? "" : `<span style="flex:1"></span>`}</div>
+      <div class="qmeta">${meta}</div>
+      ${body}
+      <div class="qfoot">${foot}</div>
+      ${done && q.e ? `<div class="expl"><b>Note</b>${esc(q.e)}</div>` : ""}
+    </article>`;
+  }
+  function markKnown(id, r, sel) { progress[id] = { s: sel || [], r, t: Date.now() }; saveProgress(); logActivity("a", 1); if (r === "good") logActivity("g", 1); redrawCard(id, true); refreshCounts(); }
+  function checkCloze(id) {
+    const q = QMAP[id], card = $("card-" + id); if (!q || !card) return;
+    const typed = [...card.querySelectorAll("[data-b]")].map((x) => x.value), ans = clozeAnswers(q.q);
+    const ok = ans.filter((a, i) => clozeOk(typed[i], a)).length;
+    delete pendText[id]; markKnown(id, ok === ans.length ? "good" : ok ? "part" : "bad", typed);
+    const nb = nextCardAfter(id); if (nb) { const f = nb.querySelector(".blank"); if (f) f.focus({ preventScroll: true }); }
+  }
+  function nextCardAfter(id) { const all = [...document.querySelectorAll(".qs .card")]; const i = all.findIndex((c) => c.id === "card-" + id); return all.slice(i + 1).find((c) => !c.classList.contains("good") && !c.classList.contains("bad") && !c.classList.contains("part")) || null; }
+  function spaceAct(id) {
+    const q = QMAP[id]; if (!q || progress[id]) return false;
+    if (q.type === "card") { if (flipped[id]) return false; flipped[id] = true; redrawCard(id); return true; }
+    if (q.type === "image") { const rv = new Set(revealed[id] || []), n = (q.labels || []).findIndex((_, i) => !rv.has(i)); if (n < 0) return false; rv.add(n); revealed[id] = [...rv]; redrawCard(id); return true; }
+    return false;
+  }
+  function bindOther(root) {
+    const cards = root.matches && root.matches(".card") ? [root] : [...root.querySelectorAll(".card")];
+    cards.forEach((c) => { const k = c.dataset.kind; if (k === "card" || k === "image") c.addEventListener("pointerdown", () => { activeCard = c.id.slice(5); }); });
+    root.querySelectorAll("[data-cz]").forEach((inp) => {
+      inp.oninput = () => { const a = pendText[inp.dataset.cz] || (pendText[inp.dataset.cz] = []); a[+inp.dataset.b] = inp.value; };
+      inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const all = [...root.querySelectorAll(`[data-cz="${CSS.escape(inp.dataset.cz)}"]`)], i = all.indexOf(inp); if (i < all.length - 1 && !e.shiftKey && !all[i + 1].value) all[i + 1].focus(); else checkCloze(inp.dataset.cz); } };
+    });
+    root.querySelectorAll("[data-czcheck]").forEach((b) => b.onclick = () => checkCloze(b.dataset.czcheck));
+    root.querySelectorAll("[data-flip]").forEach((b) => { const go2 = () => { activeCard = b.dataset.flip; if (!progress[b.dataset.flip] && !flipped[b.dataset.flip]) { flipped[b.dataset.flip] = true; redrawCard(b.dataset.flip); } }; b.onclick = go2; b.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go2(); } }; });
+    root.querySelectorAll("[data-flipbtn]").forEach((b) => b.onclick = () => { activeCard = b.dataset.flipbtn; flipped[b.dataset.flipbtn] = true; redrawCard(b.dataset.flipbtn); });
+    root.querySelectorAll("[data-know]").forEach((b) => b.onclick = () => { const id = b.dataset.know; delete flipped[id]; delete revealed[id]; markKnown(id, b.dataset.k); const nb = nextCardAfter(id); activeCard = nb ? nb.id.slice(5) : null; });
+    root.querySelectorAll("[data-pin]").forEach((b) => b.onclick = () => { const id = b.dataset.pin, i = +b.dataset.i; activeCard = id; if (progress[id]) return; const rv = new Set(revealed[id] || []); rv.has(i) ? rv.delete(i) : rv.add(i); revealed[id] = [...rv]; redrawCard(id); });
+    root.querySelectorAll("[data-revnext]").forEach((b) => b.onclick = () => { activeCard = b.dataset.revnext; spaceAct(b.dataset.revnext); });
+    root.querySelectorAll("[data-revall]").forEach((b) => b.onclick = () => { const id = b.dataset.revall; activeCard = id; revealed[id] = (QMAP[id].labels || []).map((_, i) => i); redrawCard(id); });
+    root.querySelectorAll("[data-revhide]").forEach((b) => b.onclick = () => { const id = b.dataset.revhide; revealed[id] = []; redrawCard(id); });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== " " || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tg = e.target; if (tg && tg.closest && tg.closest("input, textarea, select, [contenteditable=true], .timer-panel, .smenu, .fmenu")) return;
+    if (currentView !== "subject") return;
+    let card = activeCard && $("card-" + activeCard);
+    const usable = (c) => c && (c.dataset.kind === "card" || c.dataset.kind === "image") && !c.classList.contains("good") && !c.classList.contains("bad") && !c.classList.contains("part");
+    if (!usable(card) || (() => { const r = card.getBoundingClientRect(); return r.bottom < 60 || r.top > innerHeight; })()) {
+      card = [...document.querySelectorAll('.qs .card[data-kind="card"], .qs .card[data-kind="image"]')].find((c) => { const r = c.getBoundingClientRect(); return usable(c) && r.bottom > 80 && r.top < innerHeight - 60; });
+    }
+    if (!card) return;
+    const id = card.id.slice(5);
+    if (spaceAct(id)) { e.preventDefault(); activeCard = id; }
+    else if (card.dataset.kind === "card" && flipped[id]) e.preventDefault();
+  });
+
   function cardHtml(q) {
+    if (q.type && q.type !== "mcq") return otherCardHtml(q);
     const p = progress[q.id], checked = !!p, sel = p ? p.s : (pending[q.id] || []);
     const ord = order[q.id] || (order[q.id] = shuffle(q.o.length));
     const opts = ord.map((oi, k) => {
@@ -1268,6 +1406,7 @@ My notes:
     </article>`;
   }
   function bindCards(root) {
+    bindOther(root);
     root.querySelectorAll(".opt:not([disabled])").forEach((b) => b.onclick = () => {
       const id = b.dataset.q, o = +b.dataset.o, cur = pending[id] || [];
       pending[id] = cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o];
@@ -1281,7 +1420,7 @@ My notes:
       redrawCard(id, true); refreshCounts();
     });
     root.querySelectorAll("[data-retry]").forEach((b) => b.onclick = () => {
-      const id = b.dataset.retry; delete progress[id]; pending[id] = []; order[id] = shuffle(QMAP[id].o.length); saveProgress();
+      const id = b.dataset.retry; delete progress[id]; pending[id] = []; order[id] = shuffle(QMAP[id].o.length); delete flipped[id]; delete revealed[id]; delete pendText[id]; activeCard = id; saveProgress();
       redrawCard(id); refreshCounts();
     });
     root.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => startEdit(QMAP[b.dataset.edit]));
@@ -1307,6 +1446,7 @@ My notes:
   // ---- edit a question right inside its card ----
   function inlineEdit(id) {
     const q = QMAP[id], card = $("card-" + id); if (!q || !card) return;
+    if (q.type && q.type !== "mcq") { startEdit(q); return; }
     let opts = q.o.map((t, i) => ({ t, c: q.a.includes(i) }));
     const draw = () => {
       card.innerHTML = `<form class="iedit" novalidate>
@@ -1357,16 +1497,16 @@ My notes:
   function startEdit(q) {
     if (!q) return;
     editing = { id: q.rawId, src: q.src, by: q.by, at: q.at, back: location.hash.replace(/^#/, "") };
-    addDraft.subject = q.subject; addDraft.newSubject = false; addDraft.exam = q.exam || ""; addDraft.topic = q.topic || "";
-    form = { q: q.q, opts: q.o.map((t, i) => ({ t, c: q.a.includes(i) })), e: q.e || "", newName: "", newColor: PALETTE[SUBJECTS.length % PALETTE.length] };
+    addDraft.subject = q.subject; addDraft.newSubject = false; addDraft.exam = q.exam || ""; addDraft.topic = q.topic || ""; addDraft.lock = false;
+    form = { type: q.type || "mcq", back: q.back || "", pic: getPic(q.pic), picRef: q.pic, picOrig: getPic(q.pic), labels: (q.labels || []).map((l) => Object.assign({}, l)), q: q.q, opts: q.o.length ? q.o.map((t, i) => ({ t, c: q.a.includes(i) })) : freshForm().opts, e: q.e || "", newName: "", newColor: PALETTE[SUBJECTS.length % PALETTE.length] };
     if (location.hash === "#add") renderAdd(); else go("add");
     window.scrollTo(0, 0);
   }
 
   // ---- add ----
-  const addDraft = { subject: null, exam: "", topic: "", newSubject: false };
+  const addDraft = { subject: null, exam: "", topic: "", newSubject: false, lock: false };
   let form = null;
-  function freshForm() { return { q: "", opts: [{ t: "", c: false }, { t: "", c: false }, { t: "", c: false }, { t: "", c: false }], e: "", newName: "", newColor: PALETTE[SUBJECTS.length % PALETTE.length] }; }
+  function freshForm() { return { type: "mcq", back: "", pic: "", labels: [], q: "", opts: [{ t: "", c: false }, { t: "", c: false }, { t: "", c: false }, { t: "", c: false }], e: "", newName: "", newColor: PALETTE[SUBJECTS.length % PALETTE.length] }; }
   function destNote() {
     if (db && canWrite !== false) return `<b>Shared.</b> Everyone who can edit this site will see your question. Friends who only view it can still practise it.`;
     return `<b>Saved on this device.</b> Only you will see it, in this browser. To share questions with friends, send them the question or use the Claude version of the site.`;
@@ -1379,7 +1519,11 @@ My notes:
     $("app").innerHTML = `<div class="wrap"><form class="form" id="qform" novalidate>
       <span class="eyebrow">${editing ? "Edit a question" : "Add a question"}</span>
       <h1>${editing ? "Edit this MCQ" : "Write a new MCQ"}</h1>
-      <p>Mark every correct option. You can have one correct answer or several. Players are never told how many.</p>
+      ${(() => { const ty = form.type || "mcq"; const help = { mcq: "Mark every correct option. You can have one correct answer or several. Players are never told how many.", cloze: "Write a sentence and put the missing words in [square brackets]. When you practise, you type the missing words.", card: "Write a question or term on the front and the answer on the back. When you practise, press Space or click to flip.", image: "Upload a picture and click on it to place numbered labels. When you practise, press Space to reveal the names one by one." };
+        return `<div class="field" style="max-width:340px"><label for="f-type">Type of question</label><select id="f-type" ${editing ? "disabled" : ""}>${Object.entries(TYPE_NAMES).map(([k, v]) => `<option value="${k}" ${ty === k ? "selected" : ""}>${v}</option>`).join("")}</select></div><p>${help[ty]}</p>`; })()}
+      ${(() => { const lk = addDraft.lock && !editing && subjId !== "__new" && addDraft.topic.trim(); if (!lk) return ""; const sn = SUBJECTS.find((s) => s.id === subjId).name;
+        return `<div class="note" id="f-lock" style="display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;border-left:4px solid var(--sc)"><span>Adding to <b>${esc(sn)} › ${esc(addDraft.exam || "My questions")} › ${esc(addDraft.topic)}</b></span><span style="display:flex;gap:8px;margin-left:auto"><button type="button" class="btn small ghost" id="f-unlock">Change</button><button type="button" class="btn small" id="f-back">← Back to this subdeck</button></span></div>`; })()}
+      <div id="f-where" ${addDraft.lock && !editing && subjId !== "__new" && addDraft.topic.trim() ? "hidden" : ""}>
       <div class="row2">
         <div class="field"><label for="f-subject">Subject</label>
           <select id="f-subject">${SUBJECTS.map((s) => `<option value="${esc(s.id)}" ${s.id === subjId ? "selected" : ""}>${esc(s.name)}</option>`).join("")}<option value="__new" ${subjId === "__new" ? "selected" : ""}>+ New subject…</option></select>
@@ -1396,13 +1540,23 @@ My notes:
           <datalist id="f-topics"></datalist>
         </div>
       </div>
+      </div>
       <div class="newsubj" id="f-newsubj" ${subjId === "__new" ? "" : "hidden"}>
         <div class="field"><label for="f-newname">New subject name</label><input type="text" id="f-newname" maxlength="40" placeholder="e.g. Immunology" value="${esc(form.newName)}"></div>
         <div class="field"><span class="lbl">Colour</span><div class="swatches" id="f-sw">${PALETTE.map((c) => `<button type="button" class="sw" style="--c:${c}" data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c === form.newColor}"></button>`).join("")}</div></div>
       </div>
-      <div class="field"><label for="f-q">Question</label><textarea id="f-q" maxlength="600" placeholder="Which nerves pass through the foramen ovale?">${esc(form.q)}</textarea></div>
-      <div class="field"><span class="lbl">Options</span><small>Tap “Correct” on every right answer.</small><div id="f-opts" style="display:grid;gap:8px"></div>
-        <div><button type="button" class="btn small" id="f-addopt">+ Add option</button></div></div>
+      ${(() => { const ty = form.type || "mcq";
+        const qf = { mcq: ["Question", "Which nerves pass through the foramen ovale?", 600], cloze: ["Sentence with missing words", "The [axillary] nerve supplies the [deltoid] and teres minor.", 1500], card: ["Front (question or term)", "Erb's point", 600], image: ["Title of the picture", "Bones of the hand", 200] }[ty];
+        let html = `<div class="field"><label for="f-q">${qf[0]}</label><textarea id="f-q" maxlength="${qf[2]}" placeholder="${esc(qf[1])}" ${ty === "image" ? 'style="min-height:0" rows="1"' : ""}>${esc(form.q)}</textarea>${ty === "cloze" ? `<small>Put each missing word in [square brackets]. More than one right answer? Use a slash, like [radial/radius].</small>` : ""}</div>`;
+        if (ty === "mcq") html += `<div class="field"><span class="lbl">Options</span><small>Tap “Correct” on every right answer.</small><div id="f-opts" style="display:grid;gap:8px"></div>
+          <div><button type="button" class="btn small" id="f-addopt">+ Add option</button></div></div>`;
+        if (ty === "card") html += `<div class="field"><label for="f-cardback">Back (answer)</label><textarea id="f-cardback" maxlength="1500" placeholder="Point on the brachial plexus where C5 and C6 join to form the upper trunk.">${esc(form.back || "")}</textarea></div>`;
+        if (ty === "image") html += `<div class="field"><span class="lbl">Picture</span>${form.pic ? `<figure class="lab edit" id="f-lab" style="--tc:var(--sc)"><img src="${form.pic}" alt="Your picture">${form.labels.map((l, i) => `<span class="pin on" style="left:${l.x}%;top:${l.y}%"><span class="n">${i + 1}</span>${l.t ? `<span class="nm">${esc(l.t)}</span>` : ""}</span>`).join("")}</figure>
+            <small>Click on the picture where a structure is. A number appears. Then type its name below.</small>
+            <div id="f-labels" style="display:grid;gap:6px">${form.labels.map((l, i) => `<div class="optrow"><span class="n-badge">${i + 1}</span><input type="text" data-lt="${i}" value="${esc(l.t)}" maxlength="80" placeholder="Name of structure ${i + 1}" aria-label="Name of structure ${i + 1}"><button type="button" class="xbtn" data-lx="${i}" aria-label="Remove label ${i + 1}">✕</button></div>`).join("")}</div>
+            <div><label class="btn small ghost" style="cursor:pointer">Change picture<input type="file" id="f-picfile" accept="image/*" hidden></label></div>`
+          : `<label class="drop" id="f-picdrop" for="f-picfile"><input type="file" id="f-picfile" accept="image/*"><span><b>Choose a picture</b> or drop it here</span><small>A diagram, an atlas page, an X-ray… It is saved on this device.</small></label>`}</div>`;
+        return html; })()}
       <div class="field"><label for="f-e">Explanation <small>(optional, shown after checking)</small></label><textarea id="f-e" maxlength="1200" placeholder="Why the right answers are right, in simple words.">${esc(form.e)}</textarea></div>
       <div class="note" id="f-dest">${destNote()}</div>
       <div class="err" id="f-err" role="alert"></div>
@@ -1410,7 +1564,14 @@ My notes:
     </form>
     ${myQuestionsHtml()}
     </div>`;
-    renderOpts(); refreshAddLists(true);
+    if ($("f-opts")) renderOpts(); refreshAddLists(true);
+    $("f-type").onchange = (e) => { captureForm(); form.type = e.target.value; if (form.type === "mcq" && (!form.opts || form.opts.length < 2)) form.opts = freshForm().opts; renderAdd(); $("f-q").focus(); };
+    if ($("f-cardback")) $("f-cardback").oninput = (e) => { form.back = e.target.value; };
+    if ($("f-picfile")) $("f-picfile").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { captureForm(); form.pic = await shrinkImage(f); form.labels = []; renderAdd(); } catch (er) { $("f-err").textContent = "That picture couldn't be opened. Try a JPG or PNG."; } };
+    if ($("f-picdrop")) { const d = $("f-picdrop"); d.ondragover = (e) => { e.preventDefault(); d.classList.add("over"); }; d.ondragleave = () => d.classList.remove("over"); d.ondrop = async (e) => { e.preventDefault(); d.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) { try { captureForm(); form.pic = await shrinkImage(f); form.labels = []; renderAdd(); } catch (er) { $("f-err").textContent = "That picture couldn't be opened."; } } }; }
+    if ($("f-lab")) $("f-lab").onclick = (e) => { const r = $("f-lab").querySelector("img").getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100; if (x < 0 || x > 100 || y < 0 || y > 100) return; captureForm(); form.labels.push({ x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, t: "" }); renderAdd(); const ins = document.querySelectorAll("[data-lt]"); ins[ins.length - 1].focus(); };
+    document.querySelectorAll("[data-lt]").forEach((inp) => { inp.oninput = () => { form.labels[+inp.dataset.lt].t = inp.value; const pin = $("f-lab").querySelectorAll(".pin")[+inp.dataset.lt]; let nm = pin.querySelector(".nm"); if (!nm) { nm = document.createElement("span"); nm.className = "nm"; pin.appendChild(nm); } nm.textContent = inp.value; }; inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } }; });
+    document.querySelectorAll("[data-lx]").forEach((b) => b.onclick = () => { captureForm(); form.labels.splice(+b.dataset.lx, 1); renderAdd(); });
     $("f-subject").onchange = (e) => { const v = e.target.value; addDraft.newSubject = v === "__new"; if (v !== "__new") addDraft.subject = v; captureForm(); renderAdd(); };
     $("f-topic").oninput = (e) => { addDraft.topic = e.target.value; };
     $("f-exam").oninput = (e) => { addDraft.exam = e.target.value; refreshTopicList(); };
@@ -1418,9 +1579,12 @@ My notes:
     $("f-e").oninput = (e) => { form.e = e.target.value; };
     $("f-newname").oninput = (e) => { form.newName = e.target.value; };
     $("f-sw").querySelectorAll(".sw").forEach((b) => b.onclick = () => { form.newColor = b.dataset.c; captureForm(); renderAdd(); });
-    $("f-addopt").onclick = () => { if (form.opts.length < 8) { form.opts.push({ t: "", c: false }); renderOpts(); $("f-opts").querySelectorAll("input")[form.opts.length - 1].focus(); } };
+    if ($("f-addopt")) $("f-addopt").onclick = () => { if (form.opts.length < 8) { form.opts.push({ t: "", c: false }); renderOpts(); $("f-opts").querySelectorAll("input")[form.opts.length - 1].focus(); } };
     $("f-cancel").onclick = () => { const back = editing && editing.back; form = null; editing = null; if (back != null) go(back); else history.length > 1 ? history.back() : go(""); };
     $("qform").onsubmit = (e) => { e.preventDefault(); submitForm(); };
+    if ($("f-unlock")) $("f-unlock").onclick = () => { captureForm(); addDraft.lock = false; renderAdd(); $("f-topic").focus(); };
+    if ($("f-back")) $("f-back").onclick = () => { captureForm(); const s = SUBJECTS.find((x) => x.id === addDraft.subject); if (!s) return go(""); const e2 = s.exams.find((x) => x.name.toLowerCase() === addDraft.exam.trim().toLowerCase()); const t2 = e2 && e2.topics.find((t) => t.title.toLowerCase() === addDraft.topic.trim().toLowerCase()); if (e2) { ui.exam[s.id] = e2.id; if (t2) ui.topic[s.id + "/" + e2.id] = t2.id; saveUi(); } form = null; go("subject-" + s.id); };
+    if ($("f-lock")) setTimeout(() => { const q = $("f-q"); if (q && (document.activeElement === document.body || !document.activeElement)) q.focus(); }, 0);
     bindMine();
   }
   function captureForm() { if (!$("f-q")) return; form.q = $("f-q").value; form.e = $("f-e").value; addDraft.topic = $("f-topic").value; addDraft.exam = $("f-exam").value; form.newName = $("f-newname").value; }
@@ -1467,9 +1631,21 @@ My notes:
     if (subjVal === "__new" && !form.newName.trim()) { err.textContent = "Give the new subject a name."; $("f-newname").focus(); return; }
     if (!exam) { err.textContent = "Name the exam, so the question stays with the right exam."; $("f-exam").focus(); return; }
     if (!topic) { err.textContent = "Add a topic, so the question lands in the right place."; $("f-topic").focus(); return; }
-    if (!form.q.trim()) { err.textContent = "Write the question first."; $("f-q").focus(); return; }
-    if (opts.length < 2) { err.textContent = "Add at least two options."; return; }
-    if (!opts.some((o) => o.c)) { err.textContent = "Mark at least one option as correct."; return; }
+    const ty = form.type || "mcq";
+    if (ty === "mcq") {
+      if (!form.q.trim()) { err.textContent = "Write the question first."; $("f-q").focus(); return; }
+      if (opts.length < 2) { err.textContent = "Add at least two options."; return; }
+      if (!opts.some((o) => o.c)) { err.textContent = "Mark at least one option as correct."; return; }
+    } else if (ty === "cloze") {
+      if (!/\[[^\]]*\S[^\]]*\]/.test(form.q)) { err.textContent = "Put at least one missing word in [square brackets]."; $("f-q").focus(); return; }
+    } else if (ty === "card") {
+      if (!form.q.trim()) { err.textContent = "Write the front of the card."; $("f-q").focus(); return; }
+      if (!(form.back || "").trim()) { err.textContent = "Write the back of the card."; $("f-cardback").focus(); return; }
+    } else if (ty === "image") {
+      if (!form.pic) { err.textContent = "Choose a picture first."; return; }
+      if (!form.labels.some((l) => l.t.trim())) { err.textContent = "Click on the picture to add a label, and type its name."; return; }
+      if (!form.q.trim()) form.q = "Name the structures";
+    }
     err.textContent = "";
     $("f-save").disabled = true; $("f-save").textContent = "Saving…";
     let subjectId = subjVal, subjectName = "";
@@ -1482,6 +1658,16 @@ My notes:
       }
       const s = SUBJECTS.find((x) => x.id === subjectId);
       const rec = { subject: subjectId, subjectName: subjectName || (s ? s.name : ""), exam: exam.slice(0, 60), topic: topic.slice(0, 80), q: form.q.trim().slice(0, 600), o: opts.map((o) => o.t.slice(0, 300)), a: opts.map((o, i) => o.c ? i : -1).filter((i) => i >= 0), e: form.e.trim().slice(0, 1200), at: Date.now() };
+      if (ty !== "mcq") {
+        Object.assign(rec, { type: ty, o: [], a: [] });
+        if (ty === "cloze") rec.q = form.q.trim().slice(0, 1500);
+        if (ty === "card") rec.back = form.back.trim().slice(0, 1500);
+        if (ty === "image") {
+          let ref = form.picRef && form.pic === form.picOrig ? form.picRef : null;
+          if (!ref) { ref = "pic-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { localStorage.setItem(KEY + "-" + ref, form.pic); } catch (e2) { err.textContent = "Your browser storage is full. Delete some picture questions or use a smaller picture."; $("f-save").disabled = false; $("f-save").textContent = "Save question"; return; } }
+          rec.pic = ref; rec.labels = form.labels.filter((l) => l.t.trim()).map((l) => ({ x: l.x, y: l.y, t: l.t.trim().slice(0, 80) }));
+        }
+      }
       if (editing) {
         const ed = editing;
         if (ed.src === "local") { const i = localQs.findIndex((x) => x.id === ed.id); if (i >= 0) localQs[i] = Object.assign({}, localQs[i], rec, { at: ed.at || rec.at }); saveLocal(); }
@@ -1492,7 +1678,7 @@ My notes:
       }
       const where = await saveQuestion(rec);
       addDraft.subject = subjectId; addDraft.newSubject = false; addDraft.topic = topic; addDraft.exam = exam;
-      form = freshForm();
+      form = Object.assign(freshForm(), { type: ty });
       build(); renderAdd();
       toast(where === "shared" ? `Added to ${rec.subjectName} · ${rec.exam} · ${rec.topic}. Everyone with access can see it.` : `Added to ${rec.subjectName} · ${rec.exam} · ${rec.topic}, on this device.`);
       $("f-q").focus();
@@ -1525,7 +1711,7 @@ My notes:
   async function deleteQuestion(q) {
     if (!q) return;
     try {
-      if (q.src === "local") { localQs = localQs.filter((x) => x.id !== q.rawId); saveLocal(); }
+      if (q.src === "local") { localQs = localQs.filter((x) => x.id !== q.rawId); saveLocal(); if (q.pic && !String(q.pic).startsWith("data:")) { try { localStorage.removeItem(KEY + "-" + q.pic); } catch (e) {} } }
       else { await db.doc("questions/" + q.rawId).delete(); sharedQs = sharedQs.filter((x) => x.id !== q.rawId); }
       delete progress[q.id]; saveProgress();
       build(); const y = window.scrollY; softRender(); window.scrollTo(0, y); toast("Question deleted.");
