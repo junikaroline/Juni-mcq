@@ -339,6 +339,12 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
 .subj.drop, .subj.folder.drop { outline: 2px dashed var(--artery); outline-offset: 2px; }
 .subj-wrap.dragging { opacity: .45; }
 .smenu .fl { max-height: 260px; overflow: auto; display: grid; gap: 2px; }
+@media (min-width: 1240px) {
+  .shelf { margin-left: calc((100vw - 980px) / -2 + 20px); grid-template-columns: 250px minmax(0, 1fr); gap: 28px; }
+}
+.fx { width: 16px; }
+.folders { padding: 12px 6px 10px; }
+.fname { padding-left: 2px; }
 @media (max-width: 820px) {
   .shelf { grid-template-columns: 1fr; gap: 0; }
   .folders { position: static; max-height: none; margin-top: 14px; }
@@ -360,6 +366,32 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
 .iedit .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .iedit .err { color: var(--bad); font-size: .85rem; min-height: 1em; }
 .edited-tag { font-size: .72rem; font-weight: 700; color: var(--vein); }
+.homeedit { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; margin: 0 0 14px; display: grid; gap: 12px; }
+.homeedit h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.4rem; }
+.homeedit .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px; }
+.homeedit .lbl { font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.homeedit label.ck { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: .92rem; }
+.homeedit label.ck:hover { background: var(--surface-2); }
+.homeedit label.ck input { width: 18px; height: 18px; accent-color: var(--artery); flex: none; }
+.homeedit label.ck .dotc { width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
+.homeedit .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.upq { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-top: 18px; display: grid; gap: 14px; }
+.upq h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.5rem; }
+.upq .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.upq .choice { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; align-content: start; background: var(--bg); }
+.upq .choice b { font-size: 1rem; }
+.upq .choice p { margin: 0; color: var(--muted); font-size: .86rem; }
+.upq pre { margin: 0; font-size: .78rem; background: var(--surface-2); border-radius: 10px; padding: 10px; white-space: pre-wrap; color: var(--ink); }
+.upq textarea { width: 100%; min-height: 120px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: .9rem; }
+.upq input[type=text] { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; }
+.pv { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--bg); display: grid; gap: 6px; }
+.pv.bad { border-color: var(--bad); }
+.pv .hd { display: flex; gap: 10px; align-items: flex-start; }
+.pv .hd input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--artery); flex: none; }
+.pv .st { font-weight: 700; }
+.pv label.o { display: flex; gap: 8px; align-items: center; font-size: .9rem; padding: 3px 0 3px 28px; cursor: pointer; }
+.pv label.o input { accent-color: var(--good); width: 16px; height: 16px; }
+.pv .warn { color: var(--bad); font-size: .8rem; font-weight: 700; padding-left: 28px; }
 </style>
 
 <header class="top"><div class="wrap">
@@ -567,7 +599,10 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   ui.folders = Array.isArray(ui.folders) ? ui.folders : [];   // [{ id, name, parent }]
   ui.subjFolder = ui.subjFolder || {};                         // { subjectId: folderId }
   ui.fOpen = ui.fOpen || {};                                   // { folderId: true } expanded in the list
-  let fEdit = null;  // { mode: "new", parent } or { mode: "rename", id }
+  let fEdit = null;
+  let homeEditing = false;
+  ui.homeHideS = ui.homeHideS || {};   // subjects hidden from the front page
+  ui.homeShowF = ui.homeShowF || {};   // folders shown as cards on the front page  // { mode: "new", parent } or { mode: "rename", id }
   const fById = (id) => ui.folders.find((f) => f.id === id);
   const fKids = (pid) => ui.folders.filter((f) => (f.parent || "") === (pid || ""));
   const fDesc = (id) => { const out = [id]; for (let i = 0; i < out.length; i++) fKids(out[i]).forEach((k) => out.push(k.id)); return out; };
@@ -576,7 +611,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   const fCount = (id) => { const ids = new Set(fDesc(id)); return SUBJECTS.filter((s) => ids.has(subjFolderOf(s.id))).length; };
   function visibleSubjects() {
     const sel = ui.folderSel || "";
-    if (!sel) return SUBJECTS;
+    if (!sel) return SUBJECTS.filter((s) => !ui.homeHideS[s.id]);
     if (sel === "none") return SUBJECTS.filter((s) => !subjFolderOf(s.id));
     if (!fById(sel)) { ui.folderSel = ""; return SUBJECTS; }
     return SUBJECTS.filter((s) => subjFolderOf(s.id) === sel);
@@ -673,11 +708,21 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   }
   document.addEventListener("click", (e) => { if (!e.target.closest(".fmenu") && !e.target.closest("[data-fdots]")) { document.querySelectorAll(".fmenu").forEach((m) => m.remove()); document.querySelectorAll("[data-fdots]").forEach((b) => b.setAttribute("aria-expanded", "false")); } });
 
+  function keepScroll() { const y = window.scrollY; render(false); window.scrollTo(0, y); }
   function renderHome() {
     const every = SUBJECTS.flatMap(allQs), st = stats(every);
     const acc = st.done ? Math.round(100 * st.good / st.done) + "%" : "–";
     const fsel = ui.folderSel && (ui.folderSel === "none" || fById(ui.folderSel)) ? ui.folderSel : "";
-    const subFolders = fsel && fsel !== "none" ? fKids(fsel) : (!fsel ? [] : []);
+    const subFolders = fsel && fsel !== "none" ? fKids(fsel) : (!fsel ? ui.folders.filter((f) => ui.homeShowF[f.id]) : []);
+    const homeEdit = !fsel && homeEditing ? (() => {
+      const list = []; const walk = (pid, d) => fKids(pid).forEach((f) => { list.push([f, d]); walk(f.id, d + 1); }); walk("", 0);
+      return `<section class="homeedit" aria-label="Choose what is on the front page"><h3>Choose what's on your front page</h3>
+        <div class="cols">
+          <div><div class="lbl">Subjects</div>${SUBJECTS.map((s) => `<label class="ck"><input type="checkbox" data-hs="${esc(s.id)}" ${ui.homeHideS[s.id] ? "" : "checked"}><span class="dotc" style="--c:${esc(s.color)}"></span>${esc(s.name)}</label>`).join("")}</div>
+          <div><div class="lbl">Folders</div>${list.length ? list.map(([f, d]) => `<label class="ck" style="padding-left:${8 + d * 18}px"><input type="checkbox" data-hf="${esc(f.id)}" ${ui.homeShowF[f.id] ? "checked" : ""}>📁 ${esc(f.name)}</label>`).join("") : `<p style="color:var(--muted);font-size:.88rem;margin:4px 8px">No folders yet. Make one with "+ New folder".</p>`}</div>
+        </div>
+        <div class="acts"><button type="button" class="btn tint" id="he-done">Done</button><button type="button" class="btn ghost small" id="he-all">Show all subjects</button><button type="button" class="btn ghost small" id="he-none">Hide all subjects</button></div>
+        <small style="color:var(--muted)">Hidden subjects are not deleted. You still find them in the folders on the left.</small></section>`; })() : "";
     const folderCards = subFolders.map((f) => `<button class="subj folder" data-fopen="${esc(f.id)}" data-fdrop="${esc(f.id)}"><span class="mono" aria-hidden="true">📁</span><h3>${esc(f.name)}</h3><div class="meta"><span>${fCount(f.id)} subject${fCount(f.id) === 1 ? "" : "s"}${fKids(f.id).length ? ` · ${fKids(f.id).length} folder${fKids(f.id).length === 1 ? "" : "s"}` : ""}</span><span>Open →</span></div></button>`).join("");
     const crumbs = !fsel ? `<h2>Subjects</h2>` : fsel === "none" ? `<div class="crumbs"><button data-crumb="">All subjects</button><span class="sep">›</span></div><h2 style="flex-basis:100%">Not in a folder</h2>`
       : `<div class="crumbs"><button data-crumb="">All subjects</button>${fPath(fsel).slice(0, -1).map((f) => `<span class="sep">›</span><button data-crumb="${esc(f.id)}">${esc(f.name)}</button>`).join("")}<span class="sep">›</span></div><h2 style="flex-basis:100%">📂 ${esc(fById(fsel).name)}</h2>`;
@@ -718,8 +763,10 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
         ${garden.length ? `<span class="minigarden" aria-label="Your last trees">${garden.slice(-12).map((t) => treeSVG(t.type, 1, t.dead)).join("")}</span>` : ""}</span>
         <button class="btn tint" id="h-grow" style="--sc:#3f7a32">${grow ? "See my tree" : "Grow my tree"}</button></section>
       <div class="shelf"><aside class="folders${ui.foldersShown ? "" : " closed"}" id="folders" aria-label="Folders">${folderTree()}</aside><div>
-      <div class="sec-title" style="align-items:flex-end"><div style="display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;min-width:0">${crumbs}</div><div style="display:flex;gap:8px"><button class="btn small ghost" id="h-stats">Statistics</button><button class="btn small" id="h-add">+ Add a question</button></div></div>
+      <div class="sec-title" style="align-items:flex-end"><div style="display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;min-width:0">${crumbs}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${!fsel ? `<button class="btn small ghost" id="h-homeedit" aria-pressed="${homeEditing}">✎ Edit front page</button>` : ""}<button class="btn small ghost" id="h-stats">Statistics</button><button class="btn small" id="h-add">+ Add a question</button></div></div>
+      ${homeEdit}
       <div class="grid">${folderCards}${cards}
+        ${!fsel && !cards && !folderCards ? `<div style="grid-column:1/-1;color:var(--muted);padding:6px 2px 0">Your front page is empty. Press "✎ Edit front page" to choose what to show.</div>` : ""}
         ${fsel && fsel !== "none" && !cards && !folderCards ? `<div style="grid-column:1/-1;color:var(--muted);padding:6px 2px 0">This folder is empty. Drag a subject here, or use the ⋯ menu on a subject and choose "Move to folder".</div>` : ""}
         <button class="subj new" id="h-newsubj"><span class="mono">+</span><h3>New subject</h3><p>Start a deck for any course.</p></button>
       </div></div></div>
@@ -741,6 +788,14 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     $("h-grow").onclick = () => go("grow");
         $("h-newsubj").onclick = () => { addDraft.newSubject = true; go("add"); };
     bindFolders();
+    if ($("h-homeedit")) $("h-homeedit").onclick = () => { homeEditing = !homeEditing; render(false); };
+    if (homeEditing && $("he-done")) {
+      $("app").querySelectorAll("[data-hs]").forEach((c) => c.onchange = () => { if (c.checked) delete ui.homeHideS[c.dataset.hs]; else ui.homeHideS[c.dataset.hs] = true; saveUi(); keepScroll(); });
+      $("app").querySelectorAll("[data-hf]").forEach((c) => c.onchange = () => { if (c.checked) ui.homeShowF[c.dataset.hf] = true; else delete ui.homeShowF[c.dataset.hf]; saveUi(); keepScroll(); });
+      $("he-done").onclick = () => { homeEditing = false; keepScroll(); toast("Front page saved."); };
+      $("he-all").onclick = () => { ui.homeHideS = {}; saveUi(); keepScroll(); };
+      $("he-none").onclick = () => { SUBJECTS.forEach((s) => { ui.homeHideS[s.id] = true; }); saveUi(); keepScroll(); };
+    }
   }
 
   // ---- subject ----
@@ -910,10 +965,10 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
           <button class="btn small ghost" id="s-add" style="margin-left:auto">+ Add to ${esc(ex.name)}</button>
         </div>
         <section id="topic"></section>`;
-    } else body = `<div class="empty" style="margin-top:28px"><h3>No questions in ${esc(s.name)} yet</h3><p>Write the first one, or make subdecks first (one for each topic) and fill them later.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn tint" id="s-add">+ Add a question</button><button class="btn" id="s-newdeck3">+ New subdeck</button></div></div>`;
+    } else body = `<div class="empty" style="margin-top:28px"><h3>No questions in ${esc(s.name)} yet</h3><p>Write the first one, or make subdecks first (one for each topic) and fill them later.</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn tint" id="s-add">+ Add a question</button><button class="btn" id="s-newdeck3">+ New subdeck</button><button class="btn" id="s-upload2">⤒ Upload a file</button></div></div>`;
     $("app").innerHTML = `
       <section class="band"><div class="wrap">
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="back" id="back">← All subjects</button><button class="back" id="s-edit">✎ Edit subject</button><button class="back" id="s-newdeck">+ New subdeck</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="back" id="back">← All subjects</button><button class="back" id="s-edit">✎ Edit subject</button><button class="back" id="s-newdeck">+ New subdeck</button><button class="back" id="s-upload">⤒ Upload a file</button></div>
         <h1>${esc(s.name)}</h1>
         <div class="score" aria-live="polite">
           <span>${s.count} questions · ${s.exams.length} exam${s.exams.length === 1 ? "" : "s"}</span><span>Answered <b>${st.done}</b></span><span>Fully correct <b>${st.good}</b></span>
@@ -927,6 +982,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     $("s-add").onclick = () => { addDraft.subject = s.id; addDraft.exam = ex ? ex.name : ""; addDraft.topic = ex && tsel && tsel !== "mix" ? (ex.topics.find((t) => t.id === tsel) || {}).title || "" : ""; go("add"); };
     $("app").querySelectorAll("[data-ex]").forEach((b) => b.onclick = () => { ui.exam[s.id] = b.dataset.ex; saveUi(); renderSubject(s.id); });
     ["s-newdeck", "s-newdeck2", "s-newdeck3"].forEach((k) => { if ($(k)) $(k).onclick = () => subdeckForm(s, ex); });
+    ["s-upload", "s-upload2"].forEach((k) => { if ($(k)) $(k).onclick = () => uploadPanel(s, ex, ex && tsel && tsel !== "mix" ? (ex.topics.find((t) => t.id === tsel) || {}).title || "" : ""); });
     if (!ex || !ex.topics.length) return;
     const jump = () => { $("topic").scrollIntoView({ block: "start" }); window.scrollBy(0, -70); };
     $("app").querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { ui.topic[tkey] = b.dataset.t; if (b.dataset.t === "mix") mixes[tkey] = pickMix(ex); saveUi(); renderSubject(s.id); jump(); });
@@ -979,6 +1035,159 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     };
   }
 
+  // ---- upload a file: import ready-made MCQs, or make new ones with AI ----
+  async function fileLines(file) {
+    const name = (file.name || "").toLowerCase();
+    if (name.endsWith(".pdf") || file.type === "application/pdf") {
+      const lib = await loadPdfJs();
+      const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      let out = "";
+      for (let i = 1; i <= Math.min(doc.numPages, 120); i++) { const pg = await doc.getPage(i); const tc = await pg.getTextContent(); let lastY = null;
+        tc.items.forEach((it) => { const y = it.transform ? Math.round(it.transform[5]) : null; if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !out.endsWith("\n")) out += "\n"; out += it.str; if (it.hasEOL) out += "\n"; lastY = y; });
+        out += "\n\n"; }
+      return out;
+    }
+    if (name.endsWith(".docx")) throw new Error("docx");
+    return await file.text();
+  }
+  function parseMcqs(text) {
+    const OPT = /^\(?([A-Ha-h])\s*[.)\]:]\s*(.*)$|^([A-H])\s+[-–]\s+(.*)$/;
+    const QST = /^(?:Q(?:uestion)?\s*)?(\d{1,3})\s*[.):]\s*(.+)$/i;
+    const ANS = /^(?:(?:the\s+)?(?:correct|right)\s+)?(?:answers?(?:\s*\(s\))?|ans|key|correct)\s*[:\-–=]\s*(.*)$/i;
+    const EXP = /^(?:explanation|why|rationale|comment)\s*[:\-–]\s*(.*)$/i;
+    let lines = String(text || "").replace(/\r/g, "").split("\n").map((l) => l.replace(/\*\*|__/g, "").replace(/^#+\s*/, "").replace(/^[-•]\s+(?=\(?[A-Ha-h]\s*[.)])/, "").replace(/\s+/g, " ").trim());
+    // split "A) x B) y C) z" written on one line
+    lines = lines.flatMap((l) => {
+      if (/^\(?[Aa]\s*[.)]\s/.test(l) && /\s\(?[B-Hb-h]\s*[.)]\s/.test(l)) return l.split(/\s+(?=\(?[B-Hb-h]\s*[.)]\s)/);
+      if (/\s\(?A\s*[.)]\s/.test(l) && /\s\(?B\s*[.)]\s/.test(l)) return l.split(/\s+(?=\(?[A-H]\s*[.)]\s)/);
+      return [l];
+    });
+    const out = []; let cur = null, mode = "";
+    const finish = () => { if (cur && cur.q && cur.o.length >= 2) out.push(cur); cur = null; mode = ""; };
+    const mark = (t) => { const star = /^\s*[*✓✔]\s*|\s*[*✓✔]\s*$|\s*\((?:correct|right)\)\s*$/i; return star.test(t) ? [t.replace(star, "").trim(), true] : [t, false]; };
+    for (const l of lines) {
+      if (!l) { if (cur && mode === "exp") mode = "exp-end"; continue; }
+      let m;
+      if ((m = l.match(ANS)) && cur) {
+        const letters = (m[1].toUpperCase().match(/\b[A-H]\b/g) || []).map((x) => x.charCodeAt(0) - 65).filter((i) => i < cur.o.length);
+        if (letters.length) cur.a = [...new Set(letters)];
+        mode = "ans"; const rest = m[1].replace(/^[\sA-H,;&/and]+/i, "").replace(/^[.\-–:]\s*/, ""); if (rest && rest.length > 3) { cur.e = rest; mode = "exp"; }
+        continue;
+      }
+      if ((m = l.match(EXP)) && cur) { cur.e = m[1]; mode = "exp"; continue; }
+      if ((m = l.match(OPT)) && cur && (mode === "q" || mode === "o")) {
+        const letter = (m[1] || m[3]).toUpperCase(), idx = letter.charCodeAt(0) - 65;
+        if (idx === cur.o.length) { const [t, ok] = mark(m[2] != null ? m[2] : m[4]); cur.o.push(t); if (ok) cur.a.push(idx); mode = "o"; continue; }
+      }
+      if ((m = l.match(QST)) && (!cur || mode !== "q" || !cur.o.length)) { finish(); cur = { q: m[2], o: [], a: [], e: "" }; mode = "q"; continue; }
+      if (!cur || mode === "exp-end" || (mode === "ans" && /\?$/.test(l))) { if (/\?\s*$/.test(l)) { finish(); cur = { q: l, o: [], a: [], e: "" }; mode = "q"; } continue; }
+      if (mode === "q") cur.q += " " + l;
+      else if (mode === "o") cur.o[cur.o.length - 1] += " " + l;
+      else if (mode === "exp") cur.e += " " + l;
+    }
+    finish();
+    return out.map((q) => ({ q: q.q.trim().slice(0, 1200), o: q.o.map((x) => x.trim().slice(0, 400)), a: q.a, e: (q.e || "").trim().slice(0, 2000), keep: q.a.length > 0 }));
+  }
+  function uploadPanel(s, ex, topic) {
+    const box = $("s-editbox"); if (!box) return;
+    let found = [], exam = ex ? ex.name : "", top = topic || "";
+    const aiLink = $("nav-gen") && $("nav-gen").tagName === "A";
+    const draw = () => {
+      const ok = found.filter((q) => q.keep && q.a.length).length;
+      box.innerHTML = `<section class="upq" aria-label="Upload a file">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap"><h3>Upload a file to ${esc(s.name)}</h3><button type="button" class="btn ghost small" id="up-close">Close</button></div>
+        <div class="row2 two">
+          <div class="field" style="margin:0"><label for="up-exam">Exam</label><input type="text" id="up-exam" maxlength="60" placeholder="e.g. Colloquium II" value="${esc(exam)}"></div>
+          <div class="field" style="margin:0"><label for="up-topic">Subdeck (topic)</label><input type="text" id="up-topic" maxlength="80" placeholder="e.g. Brachial plexus" value="${esc(top)}"></div>
+        </div>
+        <div class="two">
+          <div class="choice"><b>📄 I already have MCQs in a file</b><p>Upload a PDF or text file with questions you have, like old tests or a list from class. The site reads them and adds them here.</p>
+            <label class="btn tint" style="justify-self:start;cursor:pointer">Choose file<input type="file" id="up-file" accept=".pdf,.txt,.md,.json,application/pdf,text/plain,application/json" hidden></label>
+            <details><summary style="cursor:pointer;font-size:.84rem;color:var(--muted)">What should the file look like?</summary><pre>1. Which nerve supplies the deltoid?
+A) Radial nerve
+B) Axillary nerve
+C) Musculocutaneous nerve
+Answer: B
+Explanation: The axillary nerve (C5–C6) ...</pre><p style="margin-top:6px">You can also mark the right answer with a * like "B) Axillary nerve *". Word files: save them as PDF first.</p></details>
+            <details><summary style="cursor:pointer;font-size:.84rem;color:var(--muted)">Or paste the questions as text</summary><textarea id="up-paste" placeholder="Paste questions here…"></textarea><button type="button" class="btn small" id="up-read" style="margin-top:6px">Read the pasted text</button></details>
+          </div>
+          <div class="choice"><b>🤖 Use ChatGPT or any other AI</b><p>1. Copy the prompt. 2. Paste it into ChatGPT, Gemini or Claude and add your notes or file. 3. Copy the AI's answer and paste it in "Or paste the questions as text" on the left.</p>
+            <button type="button" class="btn" id="up-prompt" style="justify-self:start">📋 Copy prompt</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn small ghost" href="https://chatgpt.com/" target="_blank" rel="noopener" style="text-decoration:none">Open ChatGPT ↗</a><a class="btn small ghost" href="https://gemini.google.com/" target="_blank" rel="noopener" style="text-decoration:none">Open Gemini ↗</a><a class="btn small ghost" href="https://claude.ai/new" target="_blank" rel="noopener" style="text-decoration:none">Open Claude ↗</a></div>
+            <textarea id="up-ptext" readonly hidden></textarea>
+          </div>
+          <div class="choice"><b>✦ Make new MCQs from my notes (AI)</b><p>Upload lecture notes or slides and Claude writes new questions for you, with explanations.</p>
+            <button type="button" class="btn" id="up-ai" style="justify-self:start">✦ Open Notes to MCQ</button>
+            <p style="font-size:.78rem">${aiLink ? "This opens the Claude version of the site in a new tab." : "Your subject, exam and subdeck are already filled in there."}</p>
+          </div>
+        </div>
+        <div class="err" id="up-err" role="alert"></div>
+        ${found.length ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>Found ${found.length} question${found.length === 1 ? "" : "s"}. Check them, tick the right answers, then add.</b><button type="button" class="btn tint" id="up-add" ${ok ? "" : "disabled"}>Add ${ok} question${ok === 1 ? "" : "s"}</button></div>
+          <div style="display:grid;gap:8px;max-height:60vh;overflow:auto">${found.map((q, i) => `<div class="pv ${q.a.length ? "" : "bad"}"><div class="hd"><input type="checkbox" data-pk="${i}" ${q.keep ? "checked" : ""} aria-label="Add question ${i + 1}"><span class="st">${i + 1}. ${esc(q.q)}</span></div>
+            ${q.o.map((o, k) => `<label class="o"><input type="checkbox" data-pa="${i}:${k}" ${q.a.includes(k) ? "checked" : ""}>${L[k] || "?"}. ${esc(o)}</label>`).join("")}
+            ${q.a.length ? "" : `<div class="warn">No right answer found. Tick the correct answer(s) above.</div>`}${q.e ? `<div style="font-size:.82rem;color:var(--muted);padding-left:28px">Why: ${esc(q.e)}</div>` : ""}</div>`).join("")}</div>` : ""}
+      </section>`;
+      $("up-close").onclick = () => { box.innerHTML = ""; };
+      $("up-exam").oninput = (e) => { exam = e.target.value; };
+      $("up-topic").oninput = (e) => { top = e.target.value; };
+      const read = (text) => { found = parseMcqs(text); draw(); if (!found.length) $("up-err").textContent = "No questions found. Check that each question has answers starting with A), B), C) … (see the example)."; else box.scrollIntoView({ block: "start" }); };
+      $("up-file").onchange = async (e) => {
+        const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+        if (/\.json$/i.test(f.name)) { importSubject(f); box.innerHTML = ""; return; }
+        $("up-err").textContent = "Reading " + f.name + "…";
+        try { read(await fileLines(f)); }
+        catch (err) { $("up-err").textContent = String(err && err.message) === "docx" ? "Word files can't be read here. In Word choose File → Save as → PDF, then upload the PDF." : "That file couldn't be read. Try a PDF or a .txt file."; }
+      };
+      $("up-read").onclick = () => read($("up-paste").value);
+      $("up-prompt").onclick = async () => {
+        const n = 15, sub = [s.name, exam.trim(), top.trim()].filter(Boolean).join(", ");
+        const txt = `You are helping a medical student study${sub ? " (" + sub + ")" : ""}. Write ${n} multiple-choice questions from the notes or file I give you below.
+
+Rules:
+- Each question has 4 or 5 answer options. One OR several options can be correct ("select all that apply").
+- Only use facts from my notes. Make wrong options believable.
+- Add a short explanation for each question.
+- Use EXACTLY this format, as plain text, with no extra text before or after:
+
+1. Question text?
+A) option
+B) option
+C) option
+D) option
+Answer: B, D
+Explanation: one or two sentences.
+
+2. Next question?
+...
+
+My notes:
+`;
+        let done = false;
+        try { await navigator.clipboard.writeText(txt); done = true; } catch (e) {}
+        if (!done) { const ta = $("up-ptext"); ta.hidden = false; ta.value = txt; ta.select(); try { done = document.execCommand("copy"); } catch (e) {} }
+        toast(done ? "Prompt copied! Paste it into ChatGPT and add your notes after it." : "Select the text in the box and copy it.");
+        if (done) $("up-ptext").hidden = true;
+        const det = box.querySelectorAll("details")[1]; if (det) det.open = true;
+      };
+      $("up-ai").onclick = () => {
+        gen.subject = s.id; gen.exam = exam.trim(); gen.topic = top.trim();
+        if (aiLink) window.open($("nav-gen").href, "_blank", "noopener"); else go("notes");
+      };
+      box.querySelectorAll("[data-pk]").forEach((c) => c.onchange = () => { found[+c.dataset.pk].keep = c.checked; draw(); });
+      box.querySelectorAll("[data-pa]").forEach((c) => c.onchange = () => { const [i, k] = c.dataset.pa.split(":").map(Number); const q = found[i]; q.a = c.checked ? [...new Set([...q.a, k])].sort() : q.a.filter((x) => x !== k); if (q.a.length) q.keep = true; draw(); });
+      if ($("up-add")) $("up-add").onclick = () => {
+        const ename = (exam.trim() || "My questions").slice(0, 60), tname = (top.trim() || "General").slice(0, 80);
+        let n = 0; const now = Date.now();
+        found.forEach((q, i) => { if (!q.keep || !q.a.length) return; localQs.push({ id: now.toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 5), src: "local", subject: s.id, subjectName: s.name, exam: ename, topic: tname, q: q.q, o: q.o, a: q.a, e: q.e, at: now + i }); n++; });
+        saveLocal(); build();
+        const s2 = SUBJECTS.find((x) => x.id === s.id), e2 = s2 && s2.exams.find((x) => x.name.toLowerCase() === ename.toLowerCase()), t2 = e2 && e2.topics.find((t) => t.title.toLowerCase() === tname.toLowerCase());
+        if (e2) { ui.exam[s.id] = e2.id; if (t2) ui.topic[s.id + "/" + e2.id] = t2.id; saveUi(); }
+        renderSubject(s.id); toast(`Added ${n} question${n === 1 ? "" : "s"} to ${tname}.`);
+      };
+    };
+    draw(); box.scrollIntoView({ block: "start" });
+  }
+
   function topicList(ex, tkey, tsel) {
     if (tsel === "mix") { if (!mixes[tkey]) mixes[tkey] = pickMix(ex); return mixes[tkey].map((id) => QMAP[id]).filter(Boolean); }
     const t = ex.topics.find((t) => t.id === tsel); return t ? t.qs : [];
@@ -995,7 +1204,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     box.innerHTML = `
       <div class="thead"><h2>${esc(t.title)}</h2><p>${tsel === "mix" ? base.length + " random questions from this exam only." : base.length + " question" + (base.length === 1 ? "" : "s") + " · " + esc(ex.name)}</p>
         ${recap ? `<details class="recap"><summary>Quick recap before you start</summary><div class="recap-grid">${recap}</div></details>` : ""}
-        ${tsel === "mix" ? `<div><button class="btn small" id="newmix" style="margin-top:8px">Draw a new set</button></div>` : `<div class="sd-tools"><button class="btn small tint" id="sd-add">+ Add a question here</button>${t.custom ? `<span id="sd-zone" style="display:inline-flex;gap:6px;flex-wrap:wrap"><button class="btn small ghost" id="sd-ren">✎ Rename subdeck</button><button class="btn small ghost" id="sd-del" style="color:var(--bad)">Delete subdeck</button></span>` : ""}</div>`}
+        ${tsel === "mix" ? `<div><button class="btn small" id="newmix" style="margin-top:8px">Draw a new set</button></div>` : `<div class="sd-tools"><button class="btn small tint" id="sd-add">+ Add a question here</button><button class="btn small ghost" id="sd-up">⤒ Upload a file here</button>${t.custom ? `<span id="sd-zone" style="display:inline-flex;gap:6px;flex-wrap:wrap"><button class="btn small ghost" id="sd-ren">✎ Rename subdeck</button><button class="btn small ghost" id="sd-del" style="color:var(--bad)">Delete subdeck</button></span>` : ""}</div>`}
       </div>
       <div class="qs">${list.length ? list.map(cardHtml).join("") : `<div class="empty">${base.length ? emptyMsg : "This subdeck is empty. Press \u201c+ Add a question here\u201d to write its first question."}</div>`}</div>
       <nav class="tnav">
@@ -1006,6 +1215,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     if ($("newmix")) $("newmix").onclick = () => { mixes[tkey] = pickMix(ex); renderTopic(s, ex, tkey, tsel); };
     const move = (d) => { ui.topic[tkey] = ex.topics[idx + d].id; saveUi(); renderSubject(s.id); $("topic").scrollIntoView({ block: "start" }); window.scrollBy(0, -70); };
     if ($("prev")) { $("prev").onclick = () => move(-1); $("next").onclick = () => move(1); }
+    if ($("sd-up")) $("sd-up").onclick = () => { uploadPanel(s, ex, t.title); window.scrollTo({ top: 0, behavior: "smooth" }); };
     if ($("sd-add")) $("sd-add").onclick = () => { addDraft.subject = s.id; addDraft.newSubject = false; addDraft.exam = ex.name; addDraft.topic = t.title; go("add"); };
     if ($("sd-ren")) $("sd-ren").onclick = () => { subdeckForm(s, ex, t); window.scrollTo({ top: 0, behavior: "smooth" }); };
     if ($("sd-del")) $("sd-del").onclick = () => deleteSubdeck(s, ex, t, $("sd-zone"));
