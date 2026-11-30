@@ -432,6 +432,23 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
 .lab.edit .tape { cursor: crosshair; pointer-events: none; opacity: .9; }
 .lab .drawing { position: absolute; border: 2px dashed var(--artery); background: color-mix(in srgb, #f3d98b 55%, transparent); pointer-events: none; }
 .lab.edit { touch-action: none; user-select: none; -webkit-user-select: none; }
+.modal { position: fixed; inset: 0; background: rgba(10,12,20,.45); display: grid; place-items: center; z-index: 50; padding: 16px; }
+.modal[hidden] { display: none; }
+.modal .box { background: var(--bg); border: 1px solid var(--line); border-radius: 20px; padding: 22px; width: min(400px, 100%); display: grid; gap: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.modal h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.8rem; }
+.modal input { width: 100%; box-sizing: border-box; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+.oauth { display: flex; gap: 10px; align-items: center; justify-content: center; width: 100%; }
+.or { text-align: center; color: var(--muted); font-size: .8rem; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--vein); text-decoration: underline; cursor: pointer; font: inherit; }
+.usermenu { position: relative; }
+.usermenu .menu { position: absolute; right: 0; top: calc(100% + 6px); background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 6px; min-width: 230px; display: grid; z-index: 40; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+.usermenu .menu[hidden] { display: none; }
+.usermenu .menu button, .usermenu .menu .who { text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 8px; font: inherit; font-size: .88rem; cursor: pointer; color: var(--ink); }
+.usermenu .menu .who { color: var(--muted); cursor: default; font-size: .8rem; overflow: hidden; text-overflow: ellipsis; }
+.usermenu .menu button:hover { background: var(--surface); }
+#nav-login.in { display: inline-flex; gap: 6px; align-items: center; }
+#nav-login .av { width: 20px; height: 20px; border-radius: 50%; background: var(--artery); color: #fff; display: grid; place-items: center; font-size: .7rem; font-weight: 800; overflow: hidden; }
+#nav-login .av img { width: 100%; height: 100%; object-fit: cover; }
 </style>
 
 <header class="top"><div class="wrap">
@@ -442,11 +459,15 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     <button class="btn ghost small" id="nav-stats">Statistics</button>
     <a class="btn small" id="nav-gen" href="https://claude.ai/artifact/2yckUd15nrNh357R7fgBUy" target="_blank" rel="noopener" style="text-decoration:none">✦ Notes to MCQ</a>
     <button class="btn primary small" id="nav-add">+ Add a question</button>
+    <span class="usermenu"><button class="btn ghost small" id="nav-login">Log in</button><div class="menu" id="user-menu" hidden><span class="who" id="user-who"></span><button type="button" id="m-sync">Save to my account now</button><button type="button" id="m-out">Log out</button><button type="button" id="m-outclear">Log out and remove my data from this device</button></div></span>
   </nav>
 </div></header>
 
 <main id="app"><div class="wrap"><div class="empty" style="margin-top:40px">Loading questions…</div></div></main>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (function () {
   "use strict";
@@ -459,7 +480,8 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   // ---- per-viewer storage ----
   const KEY = "jkmcq-v1";
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
-  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  let syncTouch = () => {};
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); syncTouch(k); } catch (e) {} };
   let progress = load(KEY + "-progress", {});
   let ui = Object.assign({ topic: {}, filter: "all" }, load(KEY + "-ui", {}));
   let localQs = load(KEY + "-localqs", []);
@@ -889,7 +911,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
       const key = q.q.trim().toLowerCase() + (kind === "image" ? i : ""); if (!key || have.has(key)) return; have.add(key);
       const a = kind === "mcq" ? q.a.filter((x) => Number.isInteger(x) && x >= 0 && x < q.o.length) : []; if (kind === "mcq" && !a.length) return;
       if (kind !== "mcq") { const extra = { type: kind }; if (kind === "card") extra.back = String(q.back || "").slice(0, 1500);
-        if (kind === "image") { if (!/^data:image\//.test(q.pic || "") || !Array.isArray(q.labels)) return; const ref = "pic-" + Date.now().toString(36) + i.toString(36); try { localStorage.setItem(KEY + "-" + ref, q.pic); } catch (e) { return; } extra.pic = ref; extra.labels = q.labels.filter((l) => l && (l.t || l.w)).map((l) => Object.assign({ x: +l.x || 0, y: +l.y || 0, t: String(l.t || "").slice(0, 80) }, l.w ? { w: +l.w, h: +l.h } : {})); }
+        if (kind === "image") { if (!/^data:image\//.test(q.pic || "") || !Array.isArray(q.labels)) return; const ref = "pic-" + Date.now().toString(36) + i.toString(36); try { localStorage.setItem(KEY + "-" + ref, q.pic); syncTouch(KEY + "-" + ref); } catch (e) { return; } extra.pic = ref; extra.labels = q.labels.filter((l) => l && (l.t || l.w)).map((l) => Object.assign({ x: +l.x || 0, y: +l.y || 0, t: String(l.t || "").slice(0, 80) }, l.w ? { w: +l.w, h: +l.h } : {})); }
         localQs.push(Object.assign({ id: Date.now().toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 5), src: "local", subject: id, subjectName: name, exam: String(q.exam || "My questions").slice(0, 60), topic: String(q.topic || "General").slice(0, 60), q: q.q.slice(0, 1500), o: [], a: [], e: String(q.e || "").slice(0, 2000), at: Date.now() + i }, extra)); added++; return; }
       localQs.push({ id: Date.now().toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 5), src: "local", subject: id, subjectName: name, exam: String(q.exam || "My questions").slice(0, 60), topic: String(q.topic || "General").slice(0, 60), q: q.q.slice(0, 1200), o: q.o.map((x) => String(x).slice(0, 400)), a, e: String(q.e || "").slice(0, 2000), at: Date.now() + i });
       added++;
@@ -1681,7 +1703,7 @@ My notes:
         if (ty === "card") rec.back = form.back.trim().slice(0, 1500);
         if (ty === "image") {
           let ref = form.picRef && form.pic === form.picOrig ? form.picRef : null;
-          if (!ref) { ref = "pic-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { localStorage.setItem(KEY + "-" + ref, form.pic); } catch (e2) { err.textContent = "Your browser storage is full. Delete some picture questions or use a smaller picture."; $("f-save").disabled = false; $("f-save").textContent = "Save question"; return; } }
+          if (!ref) { ref = "pic-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); try { localStorage.setItem(KEY + "-" + ref, form.pic); syncTouch(KEY + "-" + ref); } catch (e2) { err.textContent = "Your browser storage is full. Delete some picture questions or use a smaller picture."; $("f-save").disabled = false; $("f-save").textContent = "Save question"; return; } }
           rec.pic = ref; rec.labels = form.labels.filter((l) => l.w || l.t.trim()).map((l) => Object.assign({ x: l.x, y: l.y, t: l.t.trim().slice(0, 80) }, l.w ? { w: l.w, h: l.h } : {}));
         }
       }
@@ -1728,7 +1750,7 @@ My notes:
   async function deleteQuestion(q) {
     if (!q) return;
     try {
-      if (q.src === "local") { localQs = localQs.filter((x) => x.id !== q.rawId); saveLocal(); if (q.pic && !String(q.pic).startsWith("data:")) { try { localStorage.removeItem(KEY + "-" + q.pic); } catch (e) {} } }
+      if (q.src === "local") { localQs = localQs.filter((x) => x.id !== q.rawId); saveLocal(); if (q.pic && !String(q.pic).startsWith("data:")) { try { localStorage.removeItem(KEY + "-" + q.pic); syncTouch(KEY + "-" + q.pic); } catch (e) {} } }
       else { await db.doc("questions/" + q.rawId).delete(); sharedQs = sharedQs.filter((x) => x.id !== q.rawId); }
       delete progress[q.id]; saveProgress();
       build(); const y = window.scrollY; softRender(); window.scrollTo(0, y); toast("Question deleted.");
@@ -1741,6 +1763,131 @@ My notes:
     t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3800);
   }
   function setSync(on, text) { $("sync").classList.toggle("on", on); $("sync-t").textContent = text; }
+
+  // ---- account: log in with Google or email; quizzes are kept in the cloud so they follow you to every device ----
+  const FIREBASE_CONFIG = { apiKey: "AIzaSyASue7hwg8yLOfYHPg7_d8-hPToGjGj5Bo", authDomain: "surviving-medschool.firebaseapp.com", projectId: "surviving-medschool", appId: "1:124622501636:web:f0ea87710a9a3a6bdf8251" };
+  let auth = null, fsdb = null, me = null, authReady = false, afterLogin = null;
+  const authHooks = [];
+  try { if (window.firebase) { firebase.initializeApp(FIREBASE_CONFIG); auth = firebase.auth(); fsdb = firebase.firestore(); } } catch (e) { console.warn("Login is not available", e); }
+  const SYNC_SKIP = /-(timer|grow|code)$/;
+  const syncable = (k) => k.startsWith(KEY + "-") && !SYNC_SKIP.test(k);
+  let changedAt = load("jkmcq-changed", {});
+  const saveChanged = () => { try { localStorage.setItem("jkmcq-changed", JSON.stringify(changedAt)); } catch (e) {} };
+  let pulled = {}; const pulledKey = () => "jkmcq-pulled-" + (me ? me.uid : "");
+  const savePulled = () => { try { localStorage.setItem(pulledKey(), JSON.stringify(pulled)); } catch (e) {} };
+  const dirty = new Set(); let pushTimer = null, pushing = false, syncState = "";
+  syncTouch = (k) => { if (!syncable(k)) return; changedAt[k] = Date.now(); saveChanged(); if (me && fsdb) { dirty.add(k); clearTimeout(pushTimer); pushTimer = setTimeout(pushDirty, 2500); syncUi("saving"); } };
+  const dataCol = () => fsdb.collection("users").doc(me.uid).collection("data");
+  function syncUi(s) { syncState = s; if (!me) return; setSync(s === "saved", s === "saving" ? "Saving to your account…" : s === "saved" ? "Saved to your account" : "Not saved yet (offline?)"); }
+  async function putKey(k) {
+    const id = k.slice(KEY.length + 1), v = localStorage.getItem(k), at = changedAt[k] || Date.now();
+    if (v == null) { await dataCol().doc(id).set({ del: true, at }); }
+    else if (v.length < 900000) { await dataCol().doc(id).set({ v, at }); }
+    else { const n = Math.ceil(v.length / 900000); for (let i = 0; i < n; i++) await dataCol().doc(id + "~" + i).set({ s: v.slice(i * 900000, (i + 1) * 900000) }); await dataCol().doc(id).set({ n, at }); }
+    pulled[k] = at; savePulled();
+  }
+  async function pushDirty() {
+    if (!me || !fsdb) return;
+    if (pushing) { clearTimeout(pushTimer); pushTimer = setTimeout(pushDirty, 2000); return; }
+    const keys = [...dirty]; dirty.clear(); if (!keys.length) { syncUi("saved"); return; }
+    pushing = true; syncUi("saving");
+    try { for (const k of keys) await putKey(k); syncUi(dirty.size ? "saving" : "saved"); }
+    catch (e) { keys.forEach((k) => dirty.add(k)); syncUi("error"); clearTimeout(pushTimer); pushTimer = setTimeout(pushDirty, 20000); }
+    pushing = false;
+  }
+  // when the same thing was changed on two devices, keep both sides' questions instead of throwing one away
+  function mergeVals(id, localStr, cloudStr) {
+    let a, b; try { a = JSON.parse(localStr); b = JSON.parse(cloudStr); } catch (e) { return cloudStr; }
+    const byKey = (f) => { const m = new Map(); (Array.isArray(a) ? a : []).forEach((x) => x && m.set(f(x), x)); (Array.isArray(b) ? b : []).forEach((x) => x && m.set(f(x), x)); return [...m.values()]; };
+    if (["localqs", "localsubjects", "subdecks"].includes(id)) return JSON.stringify(byKey((x) => x.id));
+    if (id === "garden") return JSON.stringify(byKey((x) => x.at + ":" + x.type).sort((x, y) => x.at - y.at));
+    if (id === "activity") { const o = Object.assign({}, a); Object.entries(b || {}).forEach(([d, v]) => { const l = o[d] || {}; o[d] = { a: Math.max(l.a || 0, v.a || 0), g: Math.max(l.g || 0, v.g || 0), m: Math.max(l.m || 0, v.m || 0) }; }); return JSON.stringify(o); }
+    if (["progress", "qedits", "subjedits"].includes(id) && a && b && typeof a === "object" && typeof b === "object" && !Array.isArray(a)) return JSON.stringify(Object.assign({}, a, b));
+    if (id === "ui" && a && b) { const o = Object.assign({}, a, b); ["folders"].forEach((k) => { const m = new Map(); [...(a[k] || []), ...(b[k] || [])].forEach((f) => f && m.set(f.id, f)); o[k] = [...m.values()]; }); o.subjFolder = Object.assign({}, a.subjFolder, b.subjFolder); return JSON.stringify(o); }
+    return cloudStr;
+  }
+  async function fullSync(silent) {
+    if (!me || !fsdb) return;
+    syncUi("saving");
+    const snap = await dataCol().get(), docs = {};
+    snap.forEach((d) => { docs[d.id] = d.data(); });
+    let changedHere = false;
+    const toPush = new Set();
+    Object.keys(docs).filter((id) => !id.includes("~")).forEach((id) => {
+      const k = KEY + "-" + id; if (!syncable(k)) return;
+      const d = docs[id], cloudAt = d.at || 0, seen = pulled[k], localStr = localStorage.getItem(k), localAt = changedAt[k] || 0;
+      const cloudStr = d.del ? null : d.v != null ? d.v : Array.from({ length: d.n || 0 }, (_, i) => (docs[id + "~" + i] || {}).s || "").join("");
+      if (seen != null && cloudAt <= seen) { if (localAt > seen) toPush.add(k); return; }   // cloud has nothing new
+      const localChanged = localStr != null && (seen == null || localAt > seen);
+      let next = cloudStr;
+      if (localChanged && cloudStr != null) { next = mergeVals(id, localStr, cloudStr); if (next !== cloudStr) toPush.add(k); }
+      if (next == null) { if (localStr != null) { localStorage.removeItem(k); changedHere = true; } }
+      else if (next !== localStr) { try { localStorage.setItem(k, next); changedHere = true; } catch (e) { return; } }
+      changedAt[k] = Math.max(cloudAt, toPush.has(k) ? Date.now() : 0); pulled[k] = cloudAt;
+    });
+    Object.keys(localStorage).filter(syncable).forEach((k) => { const id = k.slice(KEY.length + 1); if (!docs[id]) toPush.add(k); else if ((changedAt[k] || 0) > (pulled[k] || 0)) toPush.add(k); });
+    saveChanged(); savePulled();
+    toPush.forEach((k) => dirty.add(k));
+    await pushDirty();
+    if (changedHere) { try { sessionStorage.setItem("jkmcq-synced", "1"); } catch (e) {} location.reload(); return; }
+    if (!silent) syncUi("saved");
+  }
+  function loginUi() {
+    const b = $("nav-login");
+    if (me) { const n = me.displayName || me.email || "Account"; b.classList.add("in"); b.innerHTML = `<span class="av">${me.photoURL ? `<img src="${esc(me.photoURL)}" alt="" referrerpolicy="no-referrer">` : esc(n[0].toUpperCase())}</span>${esc(n.split(" ")[0].slice(0, 14))} ▾`; $("user-who").textContent = me.email || n; }
+    else { b.classList.remove("in"); b.textContent = "Log in"; $("user-menu").hidden = true; setSync(false, "Questions on this device"); }
+  }
+  function openLogin(then) {
+    if (!auth) { toast("Login isn't available right now. Check your internet connection."); return; }
+    afterLogin = then || null;
+    let m = $("login-modal");
+    if (!m) {
+      m = document.createElement("div"); m.className = "modal"; m.id = "login-modal"; m.hidden = true;
+      m.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="lg-h">
+        <h2 id="lg-h">Log in or sign up</h2>
+        <p style="margin:0;color:var(--muted);font-size:.9rem">With an account, your subjects, quizzes, folders and progress are saved and you get them back on any phone or computer where you log in.</p>
+        <button type="button" class="btn oauth" id="lg-google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.6 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.6l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg> Continue with Google</button>
+        <div class="or">or use your email</div>
+        <input type="email" id="lg-email" placeholder="Email" autocomplete="email">
+        <input type="password" id="lg-pass" placeholder="Password (at least 6 characters)" autocomplete="current-password">
+        <div class="err" id="lg-err" role="alert"></div>
+        <div class="actions"><button type="button" class="btn tint" id="lg-in">Log in</button><button type="button" class="btn ghost" id="lg-new">Create account</button></div>
+        <div style="display:flex;justify-content:space-between"><button type="button" class="linkbtn" id="lg-forgot">Forgot password?</button><button type="button" class="linkbtn" id="lg-close">Close</button></div>
+      </div>`;
+      document.body.appendChild(m);
+      const err = (e) => { const map = { "auth/invalid-credential": "Wrong email or password.", "auth/wrong-password": "Wrong email or password.", "auth/user-not-found": "No account with that email. Press Create account.", "auth/email-already-in-use": "That email already has an account. Press Log in.", "auth/weak-password": "Use at least 6 characters.", "auth/invalid-email": "Check the email address.", "auth/popup-closed-by-user": "", "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again." }; $("lg-err").textContent = map[e && e.code] != null ? map[e.code] : "That didn't work. Try again."; };
+      const creds = () => [$("lg-email").value.trim(), $("lg-pass").value];
+      $("lg-google").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(err);
+      $("lg-in").onclick = () => auth.signInWithEmailAndPassword(...creds()).catch(err);
+      $("lg-new").onclick = () => auth.createUserWithEmailAndPassword(...creds()).catch(err);
+      $("lg-pass").onkeydown = (e) => { if (e.key === "Enter") $("lg-in").click(); };
+      $("lg-forgot").onclick = () => { const em = $("lg-email").value.trim(); if (!em) { $("lg-err").textContent = "Type your email first."; return; } auth.sendPasswordResetEmail(em).then(() => { $("lg-err").textContent = "Check your email for a reset link."; }).catch(err); };
+      $("lg-close").onclick = () => { m.hidden = true; afterLogin = null; };
+      m.onclick = (e) => { if (e.target === m) { m.hidden = true; afterLogin = null; } };
+    }
+    $("lg-err").textContent = ""; m.hidden = false;
+  }
+  $("nav-login").onclick = (e) => { e.stopPropagation(); if (me) $("user-menu").hidden = !$("user-menu").hidden; else openLogin(); };
+  document.addEventListener("click", (e) => { if (!e.target.closest(".usermenu")) $("user-menu").hidden = true; });
+  $("m-sync").onclick = async () => { $("user-menu").hidden = true; try { await fullSync(); toast("Everything is saved to your account."); } catch (e) { toast("Couldn't reach your account. Check your internet."); syncUi("error"); } };
+  $("m-out").onclick = async () => { $("user-menu").hidden = true; try { await pushDirty(); } catch (e) {} auth && auth.signOut(); toast("Logged out. Your quizzes stay saved in your account."); };
+  $("m-outclear").onclick = async () => {
+    $("user-menu").hidden = true;
+    try { await pushDirty(); } catch (e) {}
+    if (dirty.size) { toast("Some changes are not saved yet. Connect to the internet and try again."); return; }
+    Object.keys(localStorage).filter((k) => k.startsWith(KEY) || k.startsWith("jkmcq-")).forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+    await (auth && auth.signOut()); location.reload();
+  };
+  if (auth) auth.onAuthStateChanged(async (u) => {
+    me = u; pulled = u ? load(pulledKey(), {}) : {}; loginUi();
+    if (u) { const m = $("login-modal"); if (m) m.hidden = true; }
+    for (const f of authHooks) { try { await f(u); } catch (e) {} }
+    authReady = true;
+    if (u) { try { await fullSync(); } catch (e) { console.warn(e); syncUi("error"); } }
+    try { if (sessionStorage.getItem("jkmcq-synced")) { sessionStorage.removeItem("jkmcq-synced"); toast("Your quizzes are loaded from your account."); } } catch (e) {}
+    if (u && afterLogin) { const f = afterLogin; afterLogin = null; f(); }
+  }); else authReady = true;
+  window.addEventListener("online", () => { if (me) pushDirty(); });
 
   // ---- notes to MCQ generator ----
   let sampleFn = undefined; // undefined = not checked yet, null = unavailable
