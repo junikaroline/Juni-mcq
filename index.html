@@ -896,8 +896,29 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     setTimeout(() => URL.revokeObjectURL(url), 2000);
     toast(`Exported ${questions.length} question${questions.length === 1 ? "" : "s"} from ${s.name}.`);
   }
+  // Accept other common MCQ shapes too: a plain list of questions, or {questions:[...]} without a subject.
+  // Fields understood: question/q/stem, options/o/choices, answer (index, letter or list)/a/answers/correct, explanation/e,
+  // exam, topic/section/category, subject/subjectName.
+  function normalizeImport(d, fname) {
+    const list = Array.isArray(d) ? d : (d && Array.isArray(d.questions) ? d.questions : null);
+    if (!list) return d;
+    if (!Array.isArray(d) && d.subject && d.subject.name) return d;
+    const toIdx = (x, n) => { if (Number.isInteger(x)) return x; if (typeof x === "string") { const t = x.trim(); if (/^[A-Ha-h]$/.test(t)) return t.toUpperCase().charCodeAt(0) - 65; if (/^\d+$/.test(t)) return +t; } return -1; };
+    const qs = list.map((q) => {
+      if (!q || typeof q !== "object") return null;
+      const o = q.o || q.options || q.choices; if (!Array.isArray(o)) return null;
+      let a = q.a != null ? q.a : (q.answers != null ? q.answers : (q.answer != null ? q.answer : (q.correct != null ? q.correct : q.answerLetter)));
+      a = (Array.isArray(a) ? a : [a]).map((x) => toIdx(x, o.length)).filter((x) => x >= 0 && x < o.length);
+      return { exam: q.exam || (d && d.exam) || "Imported", topic: q.topic || q.section || q.category || "General", q: q.q || q.question || q.stem || "", o: o.map(String), a, e: q.e || q.explanation || "" };
+    }).filter(Boolean);
+    const r = route(), cur = r.v === "subject" ? SUBJECTS.find((s) => s.id === r.id) : null;
+    const first = list.find((q) => q && (q.subject || q.subjectName));
+    const name = (d && !Array.isArray(d) && typeof d.subject === "string" && d.subject) || (first && (first.subjectName || first.subject)) || (cur && cur.name) || String(fname || "Imported").replace(/\.json$/i, "").replace(/[_-]+/g, " ").slice(0, 40);
+    return { subject: { name: String(name), color: cur ? cur.color : "", blurb: "" }, questions: qs };
+  }
   async function importSubject(file) {
     let d; try { d = JSON.parse(await file.text()); } catch (e) { toast("That file couldn't be read. Pick a file you exported from this site."); return; }
+    d = normalizeImport(d, file.name);
     if (!d || !d.subject || !d.subject.name || !Array.isArray(d.questions)) { toast("That file isn't a subject export from this site."); return; }
     const name = String(d.subject.name).trim().slice(0, 40);
     let s = SUBJECTS.find((x) => x.name.toLowerCase() === name.toLowerCase());
