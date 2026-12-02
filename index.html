@@ -301,6 +301,18 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
 .garden figure { margin: 0; display: grid; justify-items: center; }
 .garden svg { width: 60px; height: 72px; }
 .garden figcaption { font-size: .66rem; color: var(--muted); font-variant-numeric: tabular-nums; height: 22px; }
+.grow-split { display: flex; flex-wrap: wrap; gap: 18px 26px; align-items: center; justify-content: center; text-align: left; }
+.stageinfo { max-width: 420px; flex: 1 1 280px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 14px 16px; }
+.stageinfo .sg-head { display: grid; gap: 2px; }
+.stageinfo .sg-head b { font-family: var(--display); font-weight: 400; font-size: 1.55rem; line-height: 1.1; }
+.stageinfo .sg-per { justify-self: start; font: 700 .68rem var(--body); letter-spacing: .06em; text-transform: uppercase; color: #fff; background: var(--pc); border-radius: 999px; padding: 2px 9px; }
+.stageinfo .sg-age { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.stageinfo ul { margin: 10px 0 10px; padding-left: 18px; font-size: .9rem; line-height: 1.45; display: grid; gap: 4px; }
+.sg-line { display: flex; gap: 3px; }
+.sg-line span { flex: 1; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--pc) 22%, var(--surface)); }
+.sg-line span.done { background: var(--pc); }
+.sg-line span.now { background: var(--pc); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--pc); }
+.sg-note { display: block; margin-top: 8px; color: var(--muted); font-size: .72rem; }
 .growchip { position: fixed; left: calc(16px + env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; border: 0; border-radius: 999px; background: #3f7a32; color: #fff; padding: 10px 16px; font: 700 .9rem var(--body); box-shadow: var(--shadow); cursor: pointer; font-variant-numeric: tabular-nums; }
 .growchip[hidden] { display: none; }
 @media (max-width: 640px) { .growband { grid-template-columns: 70px 1fr; } .growband .tr svg { width: 70px; height: 84px; } .growband .btn { grid-column: 1 / -1; } }
@@ -820,10 +832,10 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
       </section>
       <a class="genband" id="h-gen" href="https://claude.ai/artifact/2yckUd15nrNh357R7fgBUy" target="_blank" rel="noopener" style="text-decoration:none"><span class="spark">✦</span><span><b>Turn your notes into MCQs</b><small>Paste lecture notes or upload a PDF, and Claude writes practice questions for you. This opens the Claude version of the site.</small></span><span class="go">Open in Claude →</span></a>
       ${(() => { const [qt, who] = quoteOfDay(); return `<figure class="quote"><span class="qk">Today's motivation</span><blockquote>${esc(qt)}</blockquote>${who ? `<cite>${esc(who)}</cite>` : ""}</figure>`; })()}
-      <section class="growband"><span class="tr">${grow ? treeSVG(grow.type, growProgress()) : treeSVG(lastKind(), 1)}</span>
-        <span><b>Grow my tree</b><small>${grow ? `Your ${TREES[grow.type].name.toLowerCase()} is growing. ${fmtT(Math.ceil(growLeft() / 1000))} left.` : "Pick a tree and a time, then focus. When the time is up, the tree is planted in your garden."}</small>
-        ${garden.length ? `<span class="minigarden" aria-label="Your last trees">${garden.slice(-12).map((t) => treeSVG(t.type, 1, t.dead)).join("")}</span>` : ""}</span>
-        <button class="btn tint" id="h-grow" style="--sc:#3f7a32">${grow ? "See my tree" : "Grow my tree"}</button></section>
+      <section class="growband"><span class="tr">${grow ? treeSVG(grow.type, growProgress(), false, grow.start) : treeSVG(lastKind(), 1, false, lastSeed())}</span>
+        <span><b>Grow a human</b><small>${grow ? `Now: ${esc(STAGES[stageOf(growProgress()).i].name)} (${esc(STAGES[stageOf(growProgress()).i].age)}). ${fmtT(Math.ceil(growLeft() / 1000))} left.` : "Focus, and watch a single cell grow through the embryonic and fetal periods, birth and childhood into a grown-up."}</small>
+        ${garden.length ? `<span class="minigarden" aria-label="Your family">${garden.slice(-12).map((t) => treeSVG(t.type, t.dead ? (t.p != null ? t.p : .5) : 1, t.dead, t.seed || t.at)).join("")}</span>` : ""}</span>
+        <button class="btn tint" id="h-grow" style="--sc:#3f7a32">${grow ? "See my human" : "Grow a human"}</button></section>
       <div class="shelf"><aside class="folders${ui.foldersShown ? "" : " closed"}" id="folders" aria-label="Folders">${folderTree()}</aside><div>
       <div class="sec-title" style="align-items:flex-end"><div style="display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;min-width:0">${crumbs}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${!fsel ? `<button class="btn small ghost" id="h-homeedit" aria-pressed="${homeEditing}">✎ Edit front page</button>` : ""}<button class="btn small ghost" id="h-stats">Statistics</button><button class="btn small" id="h-add">+ Add a question</button></div></div>
       ${homeEdit}
@@ -896,29 +908,8 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
     setTimeout(() => URL.revokeObjectURL(url), 2000);
     toast(`Exported ${questions.length} question${questions.length === 1 ? "" : "s"} from ${s.name}.`);
   }
-  // Accept other common MCQ shapes too: a plain list of questions, or {questions:[...]} without a subject.
-  // Fields understood: question/q/stem, options/o/choices, answer (index, letter or list)/a/answers/correct, explanation/e,
-  // exam, topic/section/category, subject/subjectName.
-  function normalizeImport(d, fname) {
-    const list = Array.isArray(d) ? d : (d && Array.isArray(d.questions) ? d.questions : null);
-    if (!list) return d;
-    if (!Array.isArray(d) && d.subject && d.subject.name) return d;
-    const toIdx = (x, n) => { if (Number.isInteger(x)) return x; if (typeof x === "string") { const t = x.trim(); if (/^[A-Ha-h]$/.test(t)) return t.toUpperCase().charCodeAt(0) - 65; if (/^\d+$/.test(t)) return +t; } return -1; };
-    const qs = list.map((q) => {
-      if (!q || typeof q !== "object") return null;
-      const o = q.o || q.options || q.choices; if (!Array.isArray(o)) return null;
-      let a = q.a != null ? q.a : (q.answers != null ? q.answers : (q.answer != null ? q.answer : (q.correct != null ? q.correct : q.answerLetter)));
-      a = (Array.isArray(a) ? a : [a]).map((x) => toIdx(x, o.length)).filter((x) => x >= 0 && x < o.length);
-      return { exam: q.exam || (d && d.exam) || "Imported", topic: q.topic || q.section || q.category || "General", q: q.q || q.question || q.stem || "", o: o.map(String), a, e: q.e || q.explanation || "" };
-    }).filter(Boolean);
-    const r = route(), cur = r.v === "subject" ? SUBJECTS.find((s) => s.id === r.id) : null;
-    const first = list.find((q) => q && (q.subject || q.subjectName));
-    const name = (d && !Array.isArray(d) && typeof d.subject === "string" && d.subject) || (first && (first.subjectName || first.subject)) || (cur && cur.name) || String(fname || "Imported").replace(/\.json$/i, "").replace(/[_-]+/g, " ").slice(0, 40);
-    return { subject: { name: String(name), color: cur ? cur.color : "", blurb: "" }, questions: qs };
-  }
   async function importSubject(file) {
     let d; try { d = JSON.parse(await file.text()); } catch (e) { toast("That file couldn't be read. Pick a file you exported from this site."); return; }
-    d = normalizeImport(d, file.name);
     if (!d || !d.subject || !d.subject.name || !Array.isArray(d.questions)) { toast("That file isn't a subject export from this site."); return; }
     const name = String(d.subject.name).trim().slice(0, 40);
     let s = SUBJECTS.find((x) => x.name.toLowerCase() === name.toLowerCase());
@@ -2155,56 +2146,306 @@ ${notes || "(see the attached photos)"}`;
   }, 1000);
   paintFab();
 
-  // ---- grow my tree (focus timer that grows a tree; finished trees go to the garden) ----
-  const TREES = {
-    oak: { name: "Oak", leaf: "#4f8a3c", leaf2: "#3d7330", trunk: "#7a5434" },
-    pine: { name: "Pine", leaf: "#2f6e4f", leaf2: "#255a40", trunk: "#6b4a2e" },
-    blossom: { name: "Blossom", leaf: "#f2a7c3", leaf2: "#e57fa6", trunk: "#7a4f3a" },
-    birch: { name: "Birch", leaf: "#9cc24a", leaf2: "#7ea83a", trunk: "#eeeae0" },
-    maple: { name: "Maple", leaf: "#e07a2e", leaf2: "#c95f1f", trunk: "#6e4a30" },
-    lemon: { name: "Lemon", leaf: "#3f8a45", leaf2: "#2f7036", trunk: "#7a5838", fruit: "#f4d03f" },
+  // ---- grow a human (focus timer that grows a human from zygote to adult; finished people join "my family") ----
+  const TREES = { // the colour of the blanket and clothes (key name kept so old saved data still works)
+    coral: { name: "Coral", c: "#e8735a", c2: "#c95a43" },
+    sky: { name: "Sky", c: "#5b9bd9", c2: "#3f7fbd" },
+    mint: { name: "Mint", c: "#4fae8a", c2: "#378f6e" },
+    lilac: { name: "Lilac", c: "#9b7fd1", c2: "#7d62b5" },
+    sunny: { name: "Sunny", c: "#e9b63b", c2: "#c9961f" },
+    rose: { name: "Rose", c: "#e27a9f", c2: "#c55c82" },
   };
-  const GRACE = 20000; // ms away from the page before a growing tree wilts
+  const OLDTREE = { oak: "mint", pine: "sky", blossom: "rose", birch: "sunny", maple: "coral", lemon: "lilac" };
+  const kindOf = (t) => TREES[t] ? t : OLDTREE[t] || "coral";
+  const HC = { cyt: "#fbe3d6", cytS: "#dfa58b", nuc: "#b0506a", pn: "#efaabb", zona: "#f1e8fb", zonaS: "#bfa5e0", ecto: "#5b8fd9", meso: "#e0605a", endo: "#efc23a",
+    emb: "#f6bfae", embS: "#cf8572", sac: "#fdf0ec", sacS: "#f2c3b6", fluid: "#e2f0fb", blood: "#c0394b", endom: "#f4b9bf", endomS: "#d98591", syn: "#a8659a", yolk: "#f8dc84" };
+  const TONES = ["#f9d8c4", "#f0c09e", "#d9a27a", "#b87a51", "#8c5a3a", "#5e3b27"];
+  const HAIRC = ["#2b1d14", "#5a3a22", "#8a5a2b", "#c98d45", "#e3c47c", "#1b1b1b"];
+  const HAIRS = ["short", "long", "bun", "curly"];
+  const f1 = (n) => +(+n).toFixed(1);
+  const ci = (x, y, r, fill, a = "") => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(Math.max(0, r))}" fill="${fill}"${a}/>`;
+  const el = (x, y, rx, ry, fill, a = "") => `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rx)}" ry="${f1(ry)}" fill="${fill}"${a}/>`;
+  const pa = (d, fill, a = "") => `<path d="${d}" fill="${fill}"${a}/>`;
+  const st = (c, w) => ` stroke="${c}" stroke-width="${w}"`;
+  const ln = (pts, c, w, a = "") => `<path d="M${pts.map((p) => f1(p[0]) + " " + f1(p[1])).join(" L")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${a}/>`;
+  const cu = (d, c, w, a = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${a}/>`;
+  const limb = (pts, skin, out, w) => ln(pts, out, w + 1.6) + ln(pts, skin, w); // outlined limb
+  const lookOf = (seed) => { const n = Math.abs(Math.floor(+seed || 7)); return { tone: TONES[n % 6], hairC: HAIRC[Math.floor(n / 6) % 6], hair: HAIRS[Math.floor(n / 36) % 4] }; };
+
+  // the 25 stages. Ages are counted from fertilization (doctors date pregnancy from the last period, which adds 2 weeks).
+  const STAGES = [
+    { name: "Zygote", age: "Day 0–1 · week 1", per: 0, short: "Zygote", facts: ["Fertilization happens in the ampulla of the uterine tube.", "The oocyte finishes meiosis II and pushes out the 2nd polar body.", "Male and female pronuclei meet and fuse: one diploid cell (46 chromosomes).", "The zona pellucida still surrounds it and blocks extra sperm (zona reaction)."] },
+    { name: "Cleavage", age: "Day 1–3 · week 1", per: 0, short: "Cleavage", facts: ["Rapid mitotic divisions make smaller and smaller cells, the blastomeres.", "2-cell stage at about 30 hours, 4-cell at about 40 hours.", "The whole thing does not get bigger: it is still inside the zona pellucida.", "It is pushed along the uterine tube towards the uterus."] },
+    { name: "Morula", age: "Day 3–4 · week 1", per: 0, short: "Morula", facts: ["12 to 32 blastomeres, like a little mulberry (Latin morum).", "Compaction: cells stick tightly together.", "Inner cells become the inner cell mass, outer cells the outer cell mass.", "It enters the uterine cavity at about day 4."] },
+    { name: "Blastocyst", age: "Day 4–5 · week 1", per: 0, short: "Blastocyst", facts: ["Fluid fills a space inside: the blastocyst cavity (blastocoel).", "Embryoblast (inner cell mass) at one pole becomes the embryo.", "Trophoblast (outer layer) becomes part of the placenta.", "The blastocyst \"hatches\" out of the zona pellucida around day 5."] },
+    { name: "Implantation", age: "Day 6–7 · end of week 1", per: 0, short: "Implanting", facts: ["The blastocyst sticks to the endometrium at its embryonic pole.", "Usual site: posterior wall of the body of the uterus.", "Trophoblast splits into cytotrophoblast and syncytiotrophoblast, which digs into the endometrium.", "The hypoblast appears under the embryoblast."] },
+    { name: "Bilaminar disc", age: "Week 2", per: 0, short: "Week 2", facts: ["The \"week of twos\": 2 layers, 2 cavities, 2 trophoblast layers.", "Epiblast and hypoblast form the bilaminar embryonic disc.", "Amniotic cavity above the epiblast, primary then secondary yolk sac (umbilical vesicle) below.", "Lacunae in the syncytiotrophoblast fill with maternal blood: uteroplacental circulation starts. Extraembryonic mesoderm and the chorionic cavity form."] },
+    { name: "Gastrulation", age: "Week 3", per: 1, short: "Week 3", facts: ["Primitive streak and primitive node appear at the caudal end of the epiblast.", "Epiblast cells move in and make all 3 germ layers: ectoderm, mesoderm, endoderm.", "The notochord grows cranially from the node and induces the neural plate.", "Somites start to form (about day 20) and blood islands appear. Weeks 3–8 are the most sensitive time for teratogens."] },
+    { name: "Neurulation", age: "Week 4 · day 22–23", per: 1, short: "Week 4", facts: ["Neural folds fuse into the neural tube, starting at the future neck.", "The ends stay open for a while: cranial and caudal neuropores.", "Neural crest cells leave the folds (they make ganglia, melanocytes and more).", "The heart tube starts beating at about day 22, the first organ to work. Somite pairs keep adding."] },
+    { name: "Folding embryo", age: "Week 4 · day 24–28", per: 1, short: "Week 4", facts: ["Head-to-tail and side folding curls the embryo into a C shape.", "Pharyngeal (branchial) arches 1–4 appear at the neck.", "Cranial neuropore closes about day 25, caudal neuropore about day 27–28.", "Upper limb buds appear about day 26, lower limb buds about day 28. The heart makes a big bulge."] },
+    { name: "Embryo", age: "Week 5", per: 1, short: "Week 5", facts: ["The head grows fastest because the brain and face grow fast.", "Upper limbs become paddle-shaped, lower limbs flipper-like.", "Lens placodes and nasal pits are visible.", "The mesonephric ridges show where the temporary kidneys are."] },
+    { name: "Embryo", age: "Weeks 6–7", per: 1, short: "Week 6–7", facts: ["Hand plates show digital rays, then notches appear between them (week 7).", "Auricular hillocks around the 1st pharyngeal groove start to build the outer ear.", "The midgut loop herniates into the umbilical cord (physiological umbilical herniation).", "Eyes are clearly visible and bones of the upper limb start to ossify."] },
+    { name: "End of embryonic period", age: "Week 8", per: 1, short: "Week 8", facts: ["Fingers are separate, toes are free, and the tail has disappeared.", "All main organ systems have started to form (organogenesis is done).", "Eyelids are closing and a scalp vascular plexus forms.", "It now looks clearly human. Crown–rump length about 30 mm."] },
+    { name: "Early fetus", age: "Weeks 9–12", per: 2, short: "Week 9–12", facts: ["The fetal period starts: mostly growth and maturing of what is already there.", "The head is about half of the crown–rump length.", "The intestines go back into the abdomen (about week 10–11).", "External genitalia can be told apart by week 12, urine starts to form, primary ossification centres appear."] },
+    { name: "Fetus", age: "Weeks 13–16", per: 2, short: "Week 13–16", facts: ["Very fast growth in length.", "Bones ossify quickly and show on ultrasound by week 16.", "Eyes turn to face forward and ears move close to their final place.", "Lower limbs reach their normal relative length."] },
+    { name: "Fetus", age: "Weeks 17–20", per: 2, short: "Week 17–20", facts: ["Quickening: the mother starts to feel the baby move.", "Vernix caseosa (a cheesy, fatty layer) protects the skin from the amniotic fluid.", "Lanugo, fine downy hair, covers the body. Eyebrows and head hair appear.", "Brown fat forms for heat production."] },
+    { name: "Fetus", age: "Weeks 21–25", per: 2, short: "Week 21–25", facts: ["Big weight gain. The skin is wrinkled, thin and pink-red from blood in the capillaries.", "Rapid eye movements start (week 21) and blink-startle responses (weeks 22–23).", "Type II pneumocytes start to make surfactant (about week 20–24).", "Fingernails are present by week 24. A baby born now may survive with intensive care."] },
+    { name: "Fetus", age: "Weeks 26–29", per: 2, short: "Week 26–29", facts: ["The eyelids open again (about week 26).", "Lungs and pulmonary vessels can now do gas exchange: a baby born now often survives.", "The brain can control rhythmic breathing and body temperature.", "Subcutaneous fat smooths the wrinkles. Blood formation moves from the spleen to the bone marrow (about week 28)."] },
+    { name: "Fetus", age: "Weeks 30–38", per: 2, short: "Week 30–38", facts: ["The pupillary light reflex works (about week 30).", "White fat makes the body round and chubby, the skin pink and smooth.", "Firm hand grasp by about week 35.", "Head and abdominal circumferences are about the same around week 36."] },
+    { name: "Birth", age: "38 weeks after fertilization (40 weeks after the last period)", per: 3, short: "Birth", facts: ["About 3400 g and 50 cm crown–heel. Due date by Naegele's rule: last period + 280 days.", "First breath: the lungs open and pulmonary resistance drops.", "Foramen ovale closes (→ fossa ovalis), ductus arteriosus closes (→ ligamentum arteriosum).", "Cord is clamped: umbilical vein → ligamentum teres hepatis, ductus venosus → ligamentum venosum, umbilical arteries → medial umbilical ligaments."] },
+    { name: "Newborn (neonate)", age: "First 28 days", per: 4, short: "Newborn", facts: ["Reflexes: rooting, sucking, Moro (startle), palmar grasp, Babinski (toes up is normal now).", "Anterior fontanelle closes at about 18–24 months, posterior at about 2–3 months.", "The head is about 1/4 of the body length.", "Weight drops a little, then is back to birth weight by about 10–14 days."] },
+    { name: "Infant", age: "1–12 months", per: 4, short: "Infant", facts: ["Holds the head up at about 3–4 months: the cervical lordosis (secondary curve) forms.", "Sits at about 6 months, crawls about 9 months, first steps about 12 months.", "First tooth (lower central incisor) at about 6 months.", "Birth weight doubles by about 5 months and triples by 12 months."] },
+    { name: "Toddler", age: "1–3 years", per: 4, short: "Toddler", facts: ["Walking makes the lumbar lordosis (the second secondary curve).", "All 20 primary (deciduous) teeth are in by about 2–3 years.", "The anterior fontanelle is closed by about 2 years.", "Two-word sentences at about 2 years."] },
+    { name: "Child", age: "3–10 years", per: 4, short: "Child", facts: ["Steady growth of about 5–6 cm a year.", "First permanent teeth (first molars) come at about 6 years. Mixed dentition until about 12.", "The brain reaches about 90% of adult size by about 6 years.", "The head gets smaller compared with the body and the legs get longer."] },
+    { name: "Adolescent", age: "10–19 years", per: 4, short: "Teen", facts: ["Puberty: GnRH from the hypothalamus → LH and FSH → sex hormones.", "Growth spurt, about 2 years earlier in girls than in boys. Menarche is on average at about 12–13 years.", "Secondary sex characteristics develop (Tanner stages 1–5). The larynx grows and the voice deepens.", "Sex hormones start to close the epiphyseal (growth) plates."] },
+    { name: "Adult", age: "Fully grown", per: 5, short: "Adult", facts: ["Epiphyseal plates have fused into epiphyseal lines, so height stops increasing.", "The medial end of the clavicle is one of the last to fuse (about 25 years).", "Third molars (wisdom teeth) come at about 17–25 years.", "The prefrontal cortex finishes maturing in the mid-20s. The head is about 1/8 of body height."] },
+  ];
+  const PERIODS = ["Pre-embryonic", "Embryonic period", "Fetal period", "Birth", "After birth", "Grown up"];
+  const PERC = ["#9b7fd1", "#e0605a", "#e8735a", "#e9b63b", "#4fae8a", "#5b9bd9"];
+  const stageOf = (g) => { const p = Math.max(0, Math.min(1, g)), n = STAGES.length, i = Math.min(n - 1, Math.floor(p * n)); return { i, k: p >= 1 ? 1 : p * n - i }; };
+
+  // ---- drawings (viewBox 100 x 120) ----
+  const zona = (op = 1, w = 3) => ci(50, 62, 36, HC.zona, st(HC.zonaS, w) + ` opacity="${f1(op)}"`);
+  const cell = (x, y, r, nuc = true) => ci(x, y, r, HC.cyt, st(HC.cytS, 1.1)) + ci(x - r * .3, y - r * .3, r * .35, "#fff", ' opacity=".45"') + (nuc ? ci(x + r * .1, y + r * .1, Math.max(1.2, r * .22), HC.nuc, ' opacity=".75"') : "");
+  const sacBg = () => ci(50, 62, 46, HC.sac, st(HC.sacS, 1.5));
+  function drawZygote(k) {
+    const d = 9 * (1 - k) + 2.5;
+    return zona() + ci(50, 62, 28, HC.cyt, st(HC.cytS, 1.2)) + ci(42, 54, 9, "#fff", ' opacity=".35"') + cell(70.6, 37.5, 3, false) + cell(76, 43.5, 2.5, false)
+      + ci(50 - d, 62, 7, HC.pn, st(HC.nuc, 1)) + ci(50 + d, 62, 6.3, HC.pn, st(HC.nuc, 1)) + ci(50 - d, 62, 1.6, HC.nuc) + ci(50 + d, 62, 1.5, HC.nuc);
+  }
+  function drawCleavage(k) {
+    let s = zona();
+    if (k < .4) s += cell(37, 62, 14) + cell(63, 62, 14);
+    else if (k < .75) s += [[38, 52], [62, 52], [38, 72], [62, 72]].map(([x, y]) => cell(x, y, 12)).join("");
+    else { s += [0, 1, 2, 3, 4, 5, 6].map((j) => { const a = j / 7 * Math.PI * 2; return cell(50 + 17 * Math.cos(a), 62 + 17 * Math.sin(a), 9); }).join("") + cell(50, 62, 9); }
+    return s;
+  }
+  function drawMorula(k) {
+    const r = 6.2 + 1 * k; let pts = [[0, 0]];
+    for (let j = 0; j < 6; j++) { const a = j / 6 * Math.PI * 2; pts.push([10 * Math.cos(a), 10 * Math.sin(a)]); }
+    for (let j = 0; j < 11; j++) { const a = j / 11 * Math.PI * 2 + .3; pts.push([20 * Math.cos(a), 20 * Math.sin(a)]); }
+    pts.sort((a, b) => Math.hypot(b[0], b[1]) - Math.hypot(a[0], a[1]));
+    return zona() + pts.map(([x, y]) => cell(50 + x, 62 + y, r)).join("");
+  }
+  function blastoRing(cx, cy, R, icmUp, extra = "") {
+    let s = ci(cx, cy, R, HC.fluid, st(HC.cytS, 1)) + ci(cx, cy, R, "none", st(HC.cyt, 4.5)) + ci(cx, cy, R, "none", st(HC.cytS, .6) + ` stroke-dasharray="1 6"`);
+    for (let j = 0; j < 18; j++) { const a = j / 18 * Math.PI * 2; s += el(cx + R * Math.cos(a), cy + R * Math.sin(a), 1.4, 1, HC.nuc, ` opacity=".7" transform="rotate(${f1(a * 57.3)} ${f1(cx + R * Math.cos(a))} ${f1(cy + R * Math.sin(a))})"`); }
+    const sy = icmUp ? -1 : 1;
+    s += [[0, 0], [-6, -1], [6, -1], [-3, 4], [3, 4], [-9, 3], [9, 3]].map(([x, y]) => cell(cx + x, cy + sy * (R - 6 - y), 4.2)).join("");
+    return s + extra;
+  }
+  function drawBlastocyst(k) {
+    return (k < .7 ? zona(1 - k / .7 * .8, 3 - 2 * k) : ci(50, 62, 36, "none", st(HC.zonaS, 1) + ` stroke-dasharray="20 8" opacity=".35"`)) + blastoRing(50, 62, 26 + 3 * k, true);
+  }
+  function drawImplant(k) {
+    const cy = 52 + 10 * k;
+    let s = `<rect x="2" y="78" width="96" height="40" rx="6" fill="${HC.endom}"/>` + cu("M2 78 Q 25 74 50 78 T 98 78", HC.endomS, 1.5);
+    s += [14, 30, 70, 86].map((x) => el(x, 96, 3, 9, "#f8d7da", st(HC.endomS, .8))).join("") + cu("M8 112 Q 20 100 32 110 T 60 106 T 92 112", HC.blood, 1.6, ' opacity=".6"');
+    s += blastoRing(50, cy, 24, false);
+    s += el(50, cy + 21, 14 + 6 * k, 6 + 5 * k, HC.syn, ' opacity=".85"') + [-1, 0, 1].map((j) => el(50 + j * (9 + 3 * k), cy + 27 + 3 * k, 2.5, 3 + 2 * k, HC.syn, ' opacity=".7"')).join("");
+    if (k > .5) s += el(50, cy + 12, 9, 1.6, HC.endo, ` opacity="${f1((k - .5) * 2)}"`);
+    return s;
+  }
+  function drawBilaminar(k) {
+    let s = "";
+    for (let j = 0; j < 22; j++) { const a = j / 22 * Math.PI * 2, x = 50 + 41 * Math.cos(a), y = 62 + 41 * Math.sin(a); s += ln([[x, y], [50 + 47 * Math.cos(a), 62 + 47 * Math.sin(a)]], HC.syn, 3, ' opacity=".7"'); }
+    s += ci(50, 62, 41, "#fbe4ee", st(HC.syn, 2.5)) + ci(50, 62, 37, "#fdf4f7", st("#e6bcd0", 1));
+    s += ln([[60, 44], [64, 24]], "#e9b9cc", 7);
+    s += el(50, 49, 15, 11 + 2 * k, HC.fluid, st("#9ec3e6", 1)) + el(50, 77, 12 + 2 * k, 11 + 2 * k, HC.yolk, st(HC.endo, 1));
+    s += `<rect x="33" y="57" width="34" height="5" rx="2.5" fill="${HC.ecto}"/><rect x="34" y="62" width="32" height="3.6" rx="1.8" fill="${HC.endo}"/>`;
+    return s;
+  }
+  function drawGastrula(k) {
+    let s = sacBg();
+    s += pa("M50 18 C 72 18 74 48 70 66 C 66 86 58 98 50 98 C 42 98 34 86 30 66 C 26 48 28 18 50 18 Z", HC.ecto, st("#3f6fb5", 1));
+    s += el(50, 42, 11, 15, "#8fb6ec", ` opacity="${f1(.25 + .75 * k)}"`);
+    s += ln([[50, 92], [50, 70]], "#2a4f8f", 3) + ci(50, 68, 3, "#2a4f8f") + ln([[50, 65], [50, 64 - 26 * (.3 + .7 * k)]], HC.meso, 2.2, ` stroke-dasharray="2.5 1.6"`);
+    s += el(50, 26, 4, 2, "#fbe7a1", st(HC.endo, .7)) + el(50, 95, 3.5, 1.8, "#fbe7a1", st(HC.endo, .7));
+    s += `<g transform="translate(70 96)"><rect x="0" y="0" width="22" height="3" fill="${HC.ecto}"/><rect x="0" y="3" width="22" height="3" fill="${HC.meso}"/><rect x="0" y="6" width="22" height="3" fill="${HC.endo}"/></g>`;
+    return s;
+  }
+  function drawNeurula(k) {
+    let s = sacBg() + el(50, 62, 15, 43, HC.emb, st(HC.embS, 1.2));
+    const c0 = 60 - 14 * k, c1 = 66 + 18 * k; // closed part of the neural tube
+    s += pa(`M50 21 C 64 21 64 40 56 ${c0} L 55 100 Q 50 104 45 100 L 44 ${c0} C 36 40 36 21 50 21 Z`, "#9bbcec", st("#5b8fd9", 1));
+    s += ln([[50, 26], [50, c0]], "#5b8fd9", 1, ` opacity=".7"`) + ln([[50, c1], [50, 100]], "#5b8fd9", 1, ` opacity=".7"`);
+    s += `<rect x="44.5" y="${f1(c0)}" width="11" height="${f1(c1 - c0)}" rx="4" fill="${HC.emb}"/>` + `<rect x="47.6" y="${f1(c0 - 1)}" width="4.8" height="${f1(c1 - c0 + 2)}" rx="2.4" fill="${HC.ecto}"/>`;
+    const n = 4 + Math.round(k * 8);
+    for (let j = 0; j < n; j++) { const y = 52 + j * 3.6 - n * 1.2; s += `<rect x="38" y="${f1(y)}" width="5" height="2.8" rx="1.2" fill="#e88f80"/><rect x="57" y="${f1(y)}" width="5" height="2.8" rx="1.2" fill="#e88f80"/>`; }
+    s += ci(50, 36, 2.6, HC.blood, ' opacity=".45"');
+    return s;
+  }
+  // a curled (C-shaped) embryo seen from the side, weeks 4-7
+  function cEmbryo(o) {
+    const C = [52, 63], R = 15, a0 = -125, span = 250 * o.tail + 160 * (1 - o.tail);
+    let outl = "", fill = "";
+    const pts = [];
+    for (let j = 0; j <= 24; j++) { const t = j / 24, a = (a0 + span * t) * Math.PI / 180, r = (9.5 * (1 - t) + 1.4) * (o.body || 1); pts.push([C[0] + R * Math.cos(a), C[1] + R * Math.sin(a), r]); }
+    const head = [C[0] + R * Math.cos(a0 * Math.PI / 180) - 3, C[1] + R * Math.sin(a0 * Math.PI / 180) - 2, o.head];
+    [head, ...pts].forEach(([x, y, r]) => { outl += ci(x, y, r + 1.2, HC.embS); fill += ci(x, y, r, HC.emb); });
+    let s = sacBg();
+    // umbilical cord / connecting stalk and yolk sac
+    s += cu(`M48 70 Q 36 86 24 ${96 - 6 * o.cord}`, "#e7a9a0", 5 + 2 * o.cord) + (o.yolk ? ci(22, 99, 7 * o.yolk, HC.yolk, st(HC.endo, 1)) : "") + (o.hern ? ci(43, 76, 4.2, "#f2b0a2", st(HC.embS, 1)) : "");
+    s += outl + fill;
+    s += ci(C[0] - 9, C[1] - 1, 6.5 * o.heart, "#e78a8a", ' opacity=".9"');
+    for (let j = 3; j < 20; j += 1.4) { const a = (a0 + span * j / 24) * Math.PI / 180, rr = R + 4 * (1 - j / 24) + 2; s += el(C[0] + rr * Math.cos(a), C[1] + rr * Math.sin(a), 1.1, .7, "#e4917f", ` opacity="${f1(.9 - o.age * .8)}"`); }
+    for (let j = 0; j < o.arches; j++) s += cu(`M${f1(head[0] - 1 + j * 2.8)} ${f1(head[1] + o.head * .75 + j * 1.4)} q 2 2.6 0 5`, HC.embS, 1.1);
+    if (o.eye) s += ci(head[0] - o.head * .45, head[1] + o.head * .15, 1.2 + 1.3 * o.eye, o.eye > .6 ? "#3b2a2a" : "#c9837a");
+    if (o.ear) s += ci(head[0] + o.head * .35, head[1] + o.head * .65, 1.3, "none", st(HC.embS, 1));
+    const L = (x, y, ang, len, w, stage) => {
+      if (stage <= 0) return "";
+      const ex = x + len * Math.cos(ang), ey = y + len * Math.sin(ang);
+      let t = limb([[x, y], [ex, ey]], HC.emb, HC.embS, w);
+      if (stage >= 2) { t += el(ex, ey, w * .8, w * .6, HC.emb, st(HC.embS, 1) + ` transform="rotate(${f1(ang * 57.3)} ${f1(ex)} ${f1(ey)})"`); }
+      if (stage >= 3) for (let d = -2; d <= 2; d++) { const aa = ang + d * .3; t += ln([[ex + 1.2 * Math.cos(aa), ey + 1.2 * Math.sin(aa)], [ex + (w * .9) * Math.cos(aa), ey + (w * .9) * Math.sin(aa)]], stage >= 4 ? HC.emb : HC.embS, stage >= 4 ? 1.6 : .6); }
+      if (stage >= 4) for (let d = -2; d <= 2; d++) { const aa = ang + d * .3; t += ci(ex + w * .95 * Math.cos(aa), ey + w * .95 * Math.sin(aa), .9, HC.emb, st(HC.embS, .5)); }
+      return t;
+    };
+    s += L(C[0] + 7, C[1] - 6, 2.75, 3 + 5 * o.arm, 3.2 + o.arm, o.armS);
+    s += L(C[0] + 5, C[1] + 8, 3.5, 2.5 + 5 * o.leg, 3 + o.leg, o.legS);
+    return s;
+  }
+  function placenta() { return pa("M10 40 Q 1 62 10 84 Q 16 62 10 40 Z", "#b2404f", st("#8e2b3a", 1)); }
+  // a fetus curled in the amniotic sac, week 8 to birth
+  function fetus(o) {
+    const sk = o.skin, out = o.out;
+    let s = ci(50, 62, 46, HC.fluid, st("#a9cde9", 1.5)) + placenta();
+    s += cu("M12 62 C 24 74 26 50 38 66 S 42 80 47 76", "#d98995", 3.2) + cu("M12 62 C 24 74 26 50 38 66 S 42 80 47 76", "#f3b8c0", 1.4, ' stroke-dasharray="2 2"');
+    s += `<g transform="translate(52 64) scale(${f1(o.sc)}) translate(-52 -64)">`;
+    const fat = o.fat || 0, hr = o.head;
+    s += limb([[63, 74], [62, 92], [52, 96]], sk, out, 7 + 3 * fat); // back leg
+    s += el(58, 70, 13 + 2 * fat, 17 + 1 * fat, sk, st(out, 1.4) + ' transform="rotate(-18 58 70)"');
+    s += limb([[58, 82], [43, 82], [46, 96]], sk, out, 7.5 + 3.5 * fat) + el(47, 97, 4.2, 2.4, sk, st(out, 1));
+    if (o.fingers) s += [[44.5, 99], [47, 99.4], [49.5, 99]].map(([x, y]) => ci(x, y, .7, out)).join("");
+    s += ci(52 - hr * .1, 58 - hr - 3, hr, sk, st(out, 1.4));
+    const hx = 52 - hr * .1, hy = 58 - hr - 3;
+    if (o.hair) s += pa(`M${f1(hx - hr * .55)} ${f1(hy - hr * .8)} Q ${f1(hx + hr * .4)} ${f1(hy - hr * 1.25)} ${f1(hx + hr * .98)} ${f1(hy + hr * .05)} Q ${f1(hx + hr * .4)} ${f1(hy - hr * .6)} ${f1(hx - hr * .55)} ${f1(hy - hr * .8)} Z`, "#6b4a33", ` opacity="${f1(o.hair)}"`);
+    s += limb([[54, 60], [46, 70], [hx - hr * .55, hy + hr * .6]], sk, out, 5.5 + 2.5 * fat) + ci(hx - hr * .55, hy + hr * .6, 2.6 + fat, sk, st(out, 1));
+    s += o.eyesOpen ? ci(hx - hr * .5, hy - hr * .05, 1.4, "#2a1f1f") : cu(`M${f1(hx - hr * .68)} ${f1(hy - hr * .05)} q ${f1(hr * .18)} ${f1(hr * .14)} ${f1(hr * .36)} 0`, out, 1);
+    s += cu(`M${f1(hx - hr * .98)} ${f1(hy + hr * .1)} q -1.6 2 .2 3`, out, 1) + cu(`M${f1(hx + hr * .25)} ${f1(hy + hr * .05)} a 2.6 3 0 1 1 0 5`, out, 1.1);
+    if (o.lanugo) for (let j = 0; j < 12; j++) { const a = -2.6 + j * .26; s += ci(58 + 12 * Math.cos(a + 1.6), 70 + 15 * Math.sin(a + 1.6), .45, out, ` opacity="${f1(o.lanugo)}"`); }
+    if (o.vernix) s += [[62, 64], [55, 80], [66, 72], [hx + hr * .5, hy - hr * .4]].map(([x, y]) => el(x, y, 2.4, 1.3, "#fff8e8", ` opacity="${f1(o.vernix)}"`)).join("");
+    return s + "</g>";
+  }
+  const ground = (w = 30, c = "#6f9a4f") => el(50, 112, w, 4.5, c, ' opacity=".45"');
+  function face(x, y, r, open, tone) {
+    const dark = "#2a1f1f";
+    return (open ? ci(x - r * .36, y + r * .05, Math.max(.7, r * .1), dark) + ci(x + r * .36, y + r * .05, Math.max(.7, r * .1), dark)
+      : cu(`M${f1(x - r * .5)} ${f1(y + r * .05)} q ${f1(r * .14)} ${f1(r * .13)} ${f1(r * .28)} 0 M${f1(x + r * .22)} ${f1(y + r * .05)} q ${f1(r * .14)} ${f1(r * .13)} ${f1(r * .28)} 0`, dark, Math.max(.6, r * .08)))
+      + cu(`M${f1(x - r * .2)} ${f1(y + r * .38)} q ${f1(r * .2)} ${f1(r * .18)} ${f1(r * .4)} 0`, "#9c4a3a", Math.max(.6, r * .08))
+      + ci(x - r * .58, y + r * .32, r * .16, "#f08a8a", ' opacity=".35"') + ci(x + r * .58, y + r * .32, r * .16, "#f08a8a", ' opacity=".35"');
+  }
+  function hairOn(x, y, r, look, kind) {
+    const c = look.hairC, top = `M${f1(x - r * 1.02)} ${f1(y - r * .05)} A ${f1(r * 1.02)} ${f1(r * 1.02)} 0 0 1 ${f1(x + r * 1.02)} ${f1(y - r * .05)} Q ${f1(x + r * .4)} ${f1(y - r * .55)} ${f1(x - r * .2)} ${f1(y - r * .45)} Q ${f1(x - r * .7)} ${f1(y - r * .4)} ${f1(x - r * 1.02)} ${f1(y - r * .05)} Z`;
+    if (kind === "wisp") return cu(`M${f1(x - r * .2)} ${f1(y - r * .95)} q ${f1(r * .3)} ${f1(-r * .35)} ${f1(r * .25)} ${f1(-r * .05)}`, c, Math.max(.8, r * .12));
+    let s = "";
+    if (look.hair === "bun") s += ci(x, y - r * 1.15, r * .45, c);
+    if (look.hair === "curly") s += [-1, -.55, 0, .55, 1].map((d) => ci(x + d * r * .82, y - r * .55 - (1 - Math.abs(d)) * r * .35, r * .42, c)).join("");
+    return s + pa(top, c);
+  }
+  // a standing person; h = height in px (ground at y=112), hr = head as a part of the height
+  function person(h, hr, look, col, o = {}) {
+    const sk = look.tone, out = "#00000033", d = h * hr, r = d / 2, hy = 112 - h + r, sh = 112 - h + d + h * .03;
+    const torso = (h - d) * (o.torso || .42), hip = sh + torso, sw = (o.sw || .26) * h, legW = Math.max(3, sw * .36);
+    let s = ground(10 + sw * 1.1);
+    const pants = o.pants || "#3d4a66";
+    s += ln([[50 - sw * .24, hip - 1], [50 - sw * .26, 110]], pants, legW) + ln([[50 + sw * .24, hip - 1], [50 + sw * .26, 110]], pants, legW);
+    if (o.shorts) s += ln([[50 - sw * .26, hip + (110 - hip) * .45], [50 - sw * .26, 110]], sk, legW * .8) + ln([[50 + sw * .26, hip + (110 - hip) * .45], [50 + sw * .26, 110]], sk, legW * .8);
+    s += el(50 - sw * .3, 111, legW * .75, 1.8, "#333") + el(50 + sw * .3, 111, legW * .75, 1.8, "#333");
+    const armL = o.armsOut ? [[50 - sw * .5, sh + 2], [50 - sw * 1.05, sh + torso * .35]] : [[50 - sw * .52, sh + 2], [50 - sw * .62, hip + torso * .12]];
+    const armR = o.armsOut ? [[50 + sw * .5, sh + 2], [50 + sw * 1.05, sh + torso * .35]] : [[50 + sw * .52, sh + 2], [50 + sw * .62, hip + torso * .12]];
+    s += ln(armL, col.c2, legW * .85) + ln(armR, col.c2, legW * .85) + ci(armL[1][0], armL[1][1] + 1, legW * .42, sk) + ci(armR[1][0], armR[1][1] + 1, legW * .42, sk);
+    s += pa(`M${f1(50 - sw * .5)} ${f1(sh + 3)} Q ${f1(50 - sw * .5)} ${f1(sh)} ${f1(50 - sw * .3)} ${f1(sh)} L ${f1(50 + sw * .3)} ${f1(sh)} Q ${f1(50 + sw * .5)} ${f1(sh)} ${f1(50 + sw * .5)} ${f1(sh + 3)} L ${f1(50 + sw * .46)} ${f1(hip + 1)} L ${f1(50 - sw * .46)} ${f1(hip + 1)} Z`, col.c);
+    s += `<rect x="${f1(50 - r * .32)}" y="${f1(hy + r * .8)}" width="${f1(r * .64)}" height="${f1(sh - hy - r * .7)}" fill="${sk}"/>`;
+    if (look.hair === "long" && o.hairKind !== "wisp") s += [-1, 1].map((d) => pa(`M${f1(50 + d * r * 1.05)} ${f1(hy)} L ${f1(50 + d * r * 1.12)} ${f1(hy + r * 2.1)} Q ${f1(50 + d * r * .85)} ${f1(hy + r * 2.3)} ${f1(50 + d * r * .55)} ${f1(hy + r * 2.0)} L ${f1(50 + d * r * .5)} ${f1(hy)} Z`, look.hairC)).join("");
+    s += ci(50, hy, r, sk, st(out, .6)) + face(50, hy + r * .05, r, true) + (o.hairKind === "wisp" ? hairOn(50, hy, r, look, "wisp") : hairOn(50, hy, r, { ...look, hair: look.hair === "long" ? "short" : look.hair }, "full"));
+    return s;
+  }
+  function babyHead(x, y, r, look, open) { return ci(x, y, r, look.tone, st("#00000026", .6)) + face(x, y + r * .05, r, open) + hairOn(x, y, r, look, "wisp"); }
+  function drawSwaddle(look, col, sz = 1) {
+    let s = ground(26, "#c9b8a6");
+    s += `<g transform="translate(50 100) scale(${sz}) translate(-50 -100)">`;
+    s += pa("M24 98 Q 22 74 44 66 L 74 70 Q 86 84 80 100 Q 52 108 24 98 Z", col.c, st(col.c2, 1));
+    s += cu("M34 92 Q 52 84 74 92", col.c2, 1.4, ' opacity=".7"') + cu("M40 100 Q 56 94 70 99", col.c2, 1.2, ' opacity=".5"');
+    s += pa("M40 72 Q 54 60 72 70 Q 58 76 40 72 Z", "#fff", ' opacity=".55"');
+    s += babyHead(36, 66, 15, look, false) + pa("M21 64 A 15 15 0 0 1 51 62 Q 40 48 21 64 Z", col.c2, ' opacity=".9"');
+    return s + "</g>";
+  }
+  function drawNewborn(look, col, k) {
+    const sk = look.tone, out = "#00000030";
+    let s = el(50, 78, 38, 36, col.c, ' opacity=".22"') + el(50, 78, 38, 36, "none", st(col.c, 1.2) + ' stroke-dasharray="3 3" opacity=".6"');
+    s += [-1, 1].map((d) => limb([[50 + d * 7, 85], [50 + d * 18, 92], [50 + d * 10, 103]], sk, out, 6) + el(50 + d * 10.5, 104, 3.2, 2.2, sk, st(out, .8))).join("");
+    s += [-1, 1].map((d) => limb([[50 + d * 9, 63], [50 + d * 19, 71], [50 + d * 15 + d * 2 * k, 58]], sk, out, 4.8) + ci(50 + d * 15 + d * 2 * k, 57, 2.8, sk, st(out, .8))).join("");
+    s += el(50, 73, 11, 14, sk, st(out, 1)) + ci(50, 74, .9, "#b0506a", ' opacity=".7"');
+    s += pa("M38.5 79 Q 50 76 61.5 79 Q 61 91 50 92 Q 39 91 38.5 79 Z", "#ffffff", st("#d6d6d6", .8));
+    s += babyHead(50, 48, 13, look, k > .5);
+    return s;
+  }
+  function drawInfant(look, col, k) {
+    const sk = look.tone, out = "#00000030";
+    let s = ground(26);
+    s += limb([[44, 104], [30, 106], [26, 104]], sk, out, 6.5) + limb([[56, 104], [70, 106], [74, 104]], sk, out, 6.5);
+    s += el(50, 102, 13, 7, "#ffffff", st("#d0d0d0", .8));
+    s += pa("M38 100 Q 36 80 44 74 L 56 74 Q 64 80 62 100 Z", col.c, st(col.c2, 1));
+    s += limb([[41, 78], [34, 88], [36, 94]], col.c2, "#00000018", 5) + limb([[59, 78], [66, 88], [64, 94]], col.c2, "#00000018", 5) + ci(36, 95, 2.8, sk) + ci(64, 95, 2.8, sk);
+    s += babyHead(50, 60, 15, look, true) + `<rect x="48.6" y="${f1(68.6)}" width="2.8" height="2" rx=".6" fill="#fff" opacity="${k > .4 ? 1 : 0}"/>`;
+    return s;
+  }
+  const DRAW = [
+    (k) => drawZygote(k), (k) => drawCleavage(k), (k) => drawMorula(k), (k) => drawBlastocyst(k), (k) => drawImplant(k), (k) => drawBilaminar(k), (k) => drawGastrula(k), (k) => drawNeurula(k),
+    (k) => cEmbryo({ tail: 1, head: 8 + 1 * k, heart: 1, arches: 3 + Math.round(k), eye: .3 * k, ear: 1, armS: k > .45 ? 1 : 0, arm: 0, legS: k > .85 ? 1 : 0, leg: 0, cord: 0, yolk: 1, age: 0 }),
+    (k) => cEmbryo({ tail: .8, head: 10 + 1.5 * k, heart: .95, arches: 4, eye: .5, ear: 1, armS: 2, arm: .5, legS: 1, leg: .4, cord: .3, yolk: .8, age: .3 }),
+    (k) => cEmbryo({ tail: .45 - .25 * k, head: 12.5 + 1.5 * k, heart: .8, arches: 2, eye: .8, ear: 1, armS: 3, arm: .9, legS: 2 + (k > .6 ? 1 : 0), leg: .8, cord: .7, yolk: .5, hern: 1, age: .6, body: 1.05 }),
+    (k) => fetus({ sc: .55 + .07 * k, head: 13, skin: "#f3b4a6", out: "#c97b6c", eyesOpen: false }),
+    (k) => fetus({ sc: .64 + .08 * k, head: 12.5, skin: "#f3b4a6", out: "#c97b6c", fingers: 1 }),
+    (k) => fetus({ sc: .73 + .07 * k, head: 11.5, skin: "#f2b6a8", out: "#c97b6c", fingers: 1 }),
+    (k) => fetus({ sc: .8 + .05 * k, head: 11, skin: "#f2b8aa", out: "#c97b6c", fingers: 1, lanugo: .8, vernix: .9, hair: .3 }),
+    (k) => fetus({ sc: .85 + .04 * k, head: 10.8, skin: "#f0aaa0", out: "#c27065", fingers: 1, lanugo: .7, vernix: .9, hair: .5 }),
+    (k) => fetus({ sc: .89 + .03 * k, head: 10.6, skin: "#f3b7a8", out: "#c97b6c", fingers: 1, lanugo: .4, vernix: .7, hair: .7, eyesOpen: true, fat: .4 }),
+    (k) => fetus({ sc: .92 + .03 * k, head: 10.5, skin: "#f6c2b0", out: "#c98473", fingers: 1, lanugo: .15, vernix: .4, hair: .9, eyesOpen: true, fat: 1 }),
+    (k, look, col) => drawSwaddle(look, col, .9 + .1 * k),
+    (k, look, col) => drawNewborn(look, col, k),
+    (k, look, col) => drawInfant(look, col, k),
+    (k, look, col) => person(44 + 8 * k, .25, look, col, { hairKind: "wisp", sw: .38, torso: .46, armsOut: true, pants: col.c2 }),
+    (k, look, col) => person(60 + 14 * k, .19 - .02 * k, look, col, { sw: .3, shorts: true }),
+    (k, look, col) => person(82 + 10 * k, .145, look, col, { sw: .27 }),
+    (k, look, col) => person(98, .13, look, col, { sw: .27 }),
+  ];
+  function treeSVG(type, g, dead, seed) {
+    const { i, k } = stageOf(g), col = TREES[kindOf(type)], look = lookOf(seed);
+    const label = dead ? `Stopped growing at: ${STAGES[i].name}` : `${STAGES[i].name}, ${STAGES[i].age}`;
+    return `<svg viewBox="0 0 100 120" role="img" aria-label="${esc(label)}"${dead ? ' style="filter:grayscale(1);opacity:.5"' : ""}>${DRAW[i](k, look, col)}</svg>`;
+  }
+  function stageInfo(g) {
+    const { i } = stageOf(g), S = STAGES[i];
+    return `<div class="sg-head"><span class="sg-per" style="--pc:${PERC[S.per]}">${PERIODS[S.per]}</span><b>${esc(S.name)}</b><span class="sg-age">${esc(S.age)}</span></div>
+      <ul>${S.facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>
+      <div class="sg-line" aria-label="Stage ${i + 1} of ${STAGES.length}">${STAGES.map((x, j) => `<span title="${esc(x.name + " · " + x.age)}" style="--pc:${PERC[x.per]}" class="${j < i ? "done" : j === i ? "now" : ""}"></span>`).join("")}</div>
+      <small class="sg-note">Stage ${i + 1} of ${STAGES.length}. Ages before birth count from fertilization; add 2 weeks for gestational age (from the last period).</small>`;
+  }
+  const GRACE = 20000; // ms away from the page before a growing human stops growing
   let grow = load(KEY + "-grow", null);
   let garden = load(KEY + "-garden", []);
-  let growPick = Object.assign({ type: "oak", mins: 25 }, load(KEY + "-growpick", {}));
-  let growResult = null;
+  let growPick = Object.assign({ type: "coral", mins: 25 }, load(KEY + "-growpick", {}));
+  growPick.type = kindOf(growPick.type);
+  let growResult = null, lastStage = -1;
   const saveGrow = () => store(KEY + "-grow", grow);
   const lastKind = () => (garden.filter((t) => !t.dead).slice(-1)[0] || {}).type || growPick.type;
+  const lastSeed = () => (garden.filter((t) => !t.dead).slice(-1)[0] || {}).at || 11;
   const growLeft = () => grow ? grow.mins * 60000 - (Date.now() - grow.start) : 0;
   const growProgress = () => grow ? Math.min(1, Math.max(0, (Date.now() - grow.start) / (grow.mins * 60000))) : 0;
-  function treeSVG(type, g, dead) {
-    const T = TREES[type] || TREES.oak, s = Math.max(0, Math.min(1, g));
-    const gr = `<ellipse cx="50" cy="112" rx="${16 + 16 * Math.max(s, .3)}" ry="4.5" fill="${dead ? "#9a8668" : "#6f9a4f"}" opacity=".55"/>`;
-    const wrap = (inner, label) => `<svg viewBox="0 0 100 120" role="img" aria-label="${label}">${gr}${inner}</svg>`;
-    if (!dead && s < .06) return wrap(`<ellipse cx="50" cy="109" rx="7" ry="3.5" fill="#7a5a3a"/><ellipse cx="50" cy="106.5" rx="2.6" ry="2" fill="#a07a4a"/>`, "A seed");
-    const bark = dead ? "#7b6650" : T.trunk, leaf = dead ? "#b39b6e" : T.leaf, leaf2 = dead ? "#9b845c" : T.leaf2;
-    if (!dead && s < .22) { const k = s / .22, y = 110 - 6 - 14 * k;
-      return wrap(`<path d="M50 110 Q 50 ${(110 + y) / 2} 50 ${y}" stroke="#5f8f3e" stroke-width="2" fill="none"/><ellipse cx="${50 - 4 - 3 * k}" cy="${y + 1}" rx="${3 + 3 * k}" ry="${1.8 + 1.4 * k}" fill="#7ab24e" transform="rotate(-25 ${50 - 4 - 3 * k} ${y + 1})"/><ellipse cx="${50 + 4 + 3 * k}" cy="${y + 1}" rx="${3 + 3 * k}" ry="${1.8 + 1.4 * k}" fill="#7ab24e" transform="rotate(25 ${50 + 4 + 3 * k} ${y + 1})"/>`, "A sprout"); }
-    const z = dead ? .75 : (s - .22) / .78 * .8 + .2, th = 14 + 34 * z, tw = 2.5 + 4 * z, top = 110 - th, r = 8 + 22 * z;
-    let trunk = `<path d="M${50 - tw} 110 L${50 - tw * .55} ${top + 4} L${50 + tw * .55} ${top + 4} L${50 + tw} 110 Z" fill="${bark}"/>`;
-    if (type === "birch" && !dead) trunk += [.25, .45, .65, .82].map((f) => `<rect x="${50 - tw * .6}" y="${110 - th * f}" width="${tw * .7}" height="1.6" rx=".8" fill="#3a3a3a" opacity=".7"/>`).join("");
-    let crown = "";
-    if (type === "pine") crown = [0, 1, 2].map((i) => { const w = r * (1.05 - i * .22), y = top + 8 - i * r * .45; return `<path d="M${50 - w} ${y + r * .55} L50 ${y - r * .55} L${50 + w} ${y + r * .55} Z" fill="${i % 2 ? leaf2 : leaf}"/>`; }).join("");
-    else if (type === "birch") crown = `<ellipse cx="50" cy="${top - r * .25}" rx="${r * .7}" ry="${r * 1.05}" fill="${leaf}"/><ellipse cx="${50 + r * .25}" cy="${top - r * .05}" rx="${r * .4}" ry="${r * .6}" fill="${leaf2}" opacity=".8"/>`;
-    else {
-      crown = `<circle cx="${50 - r * .55}" cy="${top + r * .15}" r="${r * .7}" fill="${leaf2}"/><circle cx="${50 + r * .55}" cy="${top + r * .15}" r="${r * .7}" fill="${leaf2}"/><circle cx="50" cy="${top - r * .3}" r="${r * .85}" fill="${leaf}"/>`;
-      if (!dead && type === "blossom") crown += [[-.5, -.2], [.3, -.6], [.6, .2], [-.1, .25], [-.75, .35], [.05, -.85]].map(([dx, dy]) => `<circle cx="${50 + dx * r}" cy="${top + dy * r}" r="${1.4 + r * .06}" fill="#fff" opacity=".85"/>`).join("");
-      if (!dead && type === "lemon" && s > .6) crown += [[-.45, .1], [.4, -.3], [.55, .35], [-.05, -.55]].map(([dx, dy]) => `<ellipse cx="${50 + dx * r}" cy="${top + dy * r}" rx="${1.8 + r * .07}" ry="${1.4 + r * .055}" fill="${T.fruit}"/>`).join("");
-    }
-    return wrap(trunk + `<g${dead ? ' opacity=".85"' : ""}>${crown}</g>`, dead ? "A wilted tree" : `${T.name} tree`);
-  }
+  const deadP = (t) => t.p != null ? t.p : .5;
   const growChip = document.createElement("button"); growChip.className = "growchip"; growChip.type = "button"; growChip.hidden = true; growChip.onclick = () => go("grow");
   document.body.append(growChip);
-  function paintGrowChip() { growChip.hidden = !grow || currentView === "grow"; if (grow) growChip.textContent = "🌱 Growing · " + fmtT(Math.ceil(growLeft() / 1000)); }
+  function paintGrowChip() { growChip.hidden = !grow || currentView === "grow"; if (grow) growChip.textContent = "🧬 " + STAGES[stageOf(growProgress()).i].short + " · " + fmtT(Math.ceil(growLeft() / 1000)); }
   function finishGrow(ok) {
     if (!grow) return;
-    const g = grow; garden.push({ type: g.type, mins: g.mins, at: Date.now(), dead: !ok }); store(KEY + "-garden", garden);
+    const g = grow, p = ok ? 1 : growProgress(); garden.push({ type: g.type, mins: g.mins, at: Date.now(), seed: g.start, dead: !ok, p }); store(KEY + "-garden", garden);
     if (ok) logActivity("m", g.mins);
-    growResult = { type: g.type, mins: g.mins, ok }; grow = null; saveGrow(); paintGrowChip();
+    growResult = { type: g.type, mins: g.mins, ok, p, seed: g.start }; grow = null; saveGrow(); paintGrowChip();
     if (currentView === "grow") renderGrow(); else if (currentView === "home") render(false);
-    if (ok) { toast(`Your ${TREES[g.type].name.toLowerCase()} tree is fully grown and planted in your garden!`); try { beep(); } catch (e) {} }
-    else toast("Your tree wilted because you left the page.");
+    if (ok) { toast("From one cell to a grown-up! Your human has joined your family."); try { beep(); } catch (e) {} }
+    else toast(`Your little human stopped growing at "${STAGES[stageOf(p).i].name}" because you left the page.`);
   }
   function growTick() {
     if (!grow) return;
@@ -2214,7 +2455,12 @@ ${notes || "(see the attached photos)"}`;
     grow.seen = now; saveGrow();
     if (growLeft() <= 0) { finishGrow(true); return; }
     paintGrowChip();
-    if (currentView === "grow") { const c = $("gr-count"), st = $("gr-stage"); if (c) c.textContent = fmtT(Math.ceil(growLeft() / 1000)); if (st) st.innerHTML = treeSVG(grow.type, growProgress()); }
+    if (currentView === "grow") {
+      const c = $("gr-count"), s = $("gr-stage"), inf = $("gr-info"), p = growProgress(), i = stageOf(p).i;
+      if (c) c.textContent = fmtT(Math.ceil(growLeft() / 1000));
+      if (s) s.innerHTML = treeSVG(grow.type, p, false, grow.start);
+      if (inf && i !== lastStage) { inf.innerHTML = stageInfo(p); lastStage = i; }
+    }
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) growTick(); });
   window.addEventListener("beforeunload", (e) => { if (grow) { e.preventDefault(); e.returnValue = ""; } });
@@ -2224,31 +2470,34 @@ ${notes || "(see the attached photos)"}`;
     const fmtM = (m) => m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m + " min";
     let top;
     if (grow) {
-      top = `<div class="grow-hero"><span class="eyebrow">Growing your ${esc(TREES[grow.type].name.toLowerCase())} tree</span>
-        <div class="stage" id="gr-stage">${treeSVG(grow.type, growProgress())}</div>
+      const p = growProgress(); lastStage = stageOf(p).i;
+      top = `<div class="grow-hero"><span class="eyebrow">Your little human is growing</span>
+        <div class="grow-split"><div class="stage" id="gr-stage">${treeSVG(grow.type, p, false, grow.start)}</div>
+        <div class="stageinfo" id="gr-info">${stageInfo(p)}</div></div>
         <div class="count" id="gr-count">${fmtT(Math.ceil(growLeft() / 1000))}</div>
-        <p>Keep studying! You can answer questions on this site while it grows. If you leave the site or switch to another app for more than 20 seconds, the tree wilts.</p>
+        <p>Keep studying! You can answer questions on this site while they grow. If you leave the site or switch to another app for more than 20 seconds, your human stops growing.</p>
         <span id="gr-giveup"><button type="button" class="btn ghost small" id="gr-quit">Give up</button></span></div>`;
     } else {
       const res = growResult;
       top = `<div class="grow-hero">
-        ${res ? `<span class="eyebrow" style="color:${res.ok ? "#3f7a32" : "var(--bad)"}">${res.ok ? `Well done! ${res.mins} focused minute${res.mins === 1 ? "" : "s"}` : "Oh no, your tree wilted"}</span>` : `<span class="eyebrow">Focus time</span>`}
-        <h1 style="font-family:var(--display);font-weight:400;font-size:clamp(2.6rem,8vw,4rem);line-height:1;margin:0">Grow my tree</h1>
-        <div class="stage" id="gr-stage" style="width:min(180px,50vw)">${res ? treeSVG(res.type, 1, !res.ok) : treeSVG(growPick.type, 1)}</div>
-        <p>${res && res.ok ? "Your tree is planted in your garden below. Ready for another one?" : res ? "It's okay! Plant a new seed and try again." : "Choose a tree and how long you want to focus. Your tree grows while you study and gets planted in your garden when the time is up."}</p>
-        <div class="kinds" role="group" aria-label="Choose a tree">${Object.entries(TREES).map(([k, t]) => `<button type="button" class="kind" data-kind="${k}" aria-pressed="${growPick.type === k}">${treeSVG(k, 1)}${t.name}</button>`).join("")}</div>
+        ${res ? `<span class="eyebrow" style="color:${res.ok ? "#3f7a32" : "var(--bad)"}">${res.ok ? `Well done! ${res.mins} focused minute${res.mins === 1 ? "" : "s"}` : `Oh no, they stopped growing at: ${esc(STAGES[stageOf(res.p).i].name)}`}</span>` : `<span class="eyebrow">Focus time</span>`}
+        <h1 style="font-family:var(--display);font-weight:400;font-size:clamp(2.6rem,8vw,4rem);line-height:1;margin:0">Grow a human</h1>
+        <div class="stage" id="gr-stage" style="width:min(180px,50vw)">${res ? treeSVG(res.type, res.ok ? 1 : res.p, !res.ok, res.seed) : treeSVG(growPick.type, 0, false, 1)}</div>
+        <p>${res && res.ok ? "From a single cell to a grown-up! They have joined your family below. Ready for another one?" : res ? "It's okay! Start again with a new zygote." : `Your human starts as a zygote and goes through ${STAGES.length} stages: cleavage, morula, blastocyst, the embryonic and fetal periods, birth, childhood and puberty, until they are a grown-up when your time is up. Each stage shows what happens and when.`}</p>
+        <span class="eyebrow" style="font-size:.72rem">Colour of their blanket and clothes</span>
+        <div class="kinds" role="group" aria-label="Choose a colour">${Object.entries(TREES).map(([k, t], j) => `<button type="button" class="kind" data-kind="${k}" aria-pressed="${growPick.type === k}">${treeSVG(k, 1, false, j * 43 + 5)}${t.name}</button>`).join("")}</div>
         <div class="mins" role="group" aria-label="Focus time">${[10, 25, 45, 60, 90].map((m) => `<button type="button" class="btn small ghost" data-gm="${m}" aria-pressed="${growPick.mins === m}">${m} min</button>`).join("")}
           <label for="gr-own" style="font-size:.85rem;margin-left:6px">or</label><input type="number" id="gr-own" min="1" max="180" value="${growPick.mins}" aria-label="Your own minutes"><span style="font-size:.85rem">min</span></div>
-        <button type="button" class="btn tint" id="gr-start" style="--sc:#3f7a32;font-size:1.05rem;padding:12px 26px">🌱 Plant and start</button></div>`;
+        <button type="button" class="btn tint" id="gr-start" style="--sc:#3f7a32;font-size:1.05rem;padding:12px 26px">🧬 Fertilize and start</button></div>`;
     }
     $("app").innerHTML = `<div class="wrap" style="padding-bottom:90px">${top}
-      <div class="sec-title" style="padding:26px 0 0"><h2>My garden</h2><span class="eyebrow">${lived.length} tree${lived.length === 1 ? "" : "s"} · ${fmtM(mins)}${wilted ? ` · ${wilted} wilted` : ""}</span></div>
-      ${garden.length ? `<div class="garden">${garden.map((t) => `<figure title="${esc(TREES[t.type] ? TREES[t.type].name : "Tree")}, ${t.mins} min, ${new Date(t.at).toLocaleDateString()}">${treeSVG(t.type, 1, t.dead)}<figcaption>${t.dead ? "wilted" : t.mins + " min"}</figcaption></figure>`).join("")}</div>`
-        : `<div class="garden" style="place-items:center;grid-template-columns:1fr;padding-bottom:30px;color:var(--muted)">Your garden is empty. Grow your first tree!</div>`}
+      <div class="sec-title" style="padding:26px 0 0"><h2>My family</h2><span class="eyebrow">${lived.length} grown-up${lived.length === 1 ? "" : "s"} · ${fmtM(mins)}${wilted ? ` · ${wilted} stopped growing` : ""}</span></div>
+      ${garden.length ? `<div class="garden">${garden.map((t) => `<figure title="${t.dead ? esc("Stopped at " + STAGES[stageOf(deadP(t)).i].name) : "Grown-up"}, ${t.mins} min, ${new Date(t.at).toLocaleDateString()}">${treeSVG(t.type, t.dead ? deadP(t) : 1, t.dead, t.seed || t.at)}<figcaption>${t.dead ? "stopped" : t.mins + " min"}</figcaption></figure>`).join("")}</div>`
+        : `<div class="garden" style="place-items:center;grid-template-columns:1fr;padding-bottom:30px;color:var(--muted)">No one here yet. Grow your first human!</div>`}
     </div>`;
     paintGrowChip();
     if (grow) {
-      $("gr-quit").onclick = () => { $("gr-giveup").innerHTML = `<span class="confirm">Give up? Your tree will wilt. <button type="button" class="btn small tint" id="gr-qy" style="--sc:var(--bad)">Give up</button><button type="button" class="btn small" id="gr-qn">Keep growing</button></span>`;
+      $("gr-quit").onclick = () => { $("gr-giveup").innerHTML = `<span class="confirm">Give up? Your human will stop growing. <button type="button" class="btn small tint" id="gr-qy" style="--sc:var(--bad)">Give up</button><button type="button" class="btn small" id="gr-qn">Keep growing</button></span>`;
         $("gr-qn").onclick = () => renderGrow(); $("gr-qy").onclick = () => finishGrow(false); };
       return;
     }
@@ -2259,7 +2508,7 @@ ${notes || "(see the attached photos)"}`;
     $("gr-start").onclick = () => { const m = Math.min(180, Math.max(1, Math.round(+$("gr-own").value || growPick.mins))); growPick.mins = m; savePick();
       grow = { type: growPick.type, mins: m, start: Date.now(), seen: Date.now() }; growResult = null; saveGrow(); try { beepCtx = beepCtx || (window.AudioContext ? new AudioContext() : null); } catch (e) {} renderGrow(); window.scrollTo(0, 0); };
   }
-  // a tree that was growing when the page was closed: wilt it if the person was away too long
+  // a human that was growing when the page was closed: stop it if the person was away too long
   if (grow) { if (Date.now() - (grow.seen || grow.start) > GRACE) setTimeout(() => finishGrow(false), 0); }
 
   // ---- boot ----
