@@ -832,8 +832,8 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
       </section>
       <a class="genband" id="h-gen" href="https://claude.ai/artifact/2yckUd15nrNh357R7fgBUy" target="_blank" rel="noopener" style="text-decoration:none"><span class="spark">✦</span><span><b>Turn your notes into MCQs</b><small>Paste lecture notes or upload a PDF, and Claude writes practice questions for you. This opens the Claude version of the site.</small></span><span class="go">Open in Claude →</span></a>
       ${(() => { const [qt, who] = quoteOfDay(); return `<figure class="quote"><span class="qk">Today's motivation</span><blockquote>${esc(qt)}</blockquote>${who ? `<cite>${esc(who)}</cite>` : ""}</figure>`; })()}
-      <section class="growband"><span class="tr">${grow ? treeSVG(grow.type, growProgress(), false, grow.start) : treeSVG(lastKind(), 1, false, lastSeed())}</span>
-        <span><b>Grow a human</b><small>${grow ? `Now: ${esc(STAGES[stageOf(growProgress()).i].name)} (${esc(STAGES[stageOf(growProgress()).i].age)}). ${fmtT(Math.ceil(growLeft() / 1000))} left.` : "Focus, and watch a single cell grow through the embryonic and fetal periods, birth and childhood into a grown-up."}</small>
+      <section class="growband"><span class="tr" id="gb-pic">${grow ? treeSVG(grow.type, growProgress(), false, grow.start) : treeSVG(lastKind(), 1, false, lastSeed())}</span>
+        <span><b>Grow a human</b><small id="gb-txt">${grow ? `Now: ${esc(STAGES[stageOf(growProgress()).i].name)} (${esc(STAGES[stageOf(growProgress()).i].age)}). ${fmtT(Math.ceil(growLeft() / 1000))} left.` : "Focus, and watch a single cell grow through the embryonic and fetal periods, birth and childhood into a grown-up."}</small>
         ${garden.length ? `<span class="minigarden" aria-label="Your family">${garden.slice(-12).map((t) => treeSVG(t.type, t.dead ? (t.p != null ? t.p : .5) : 1, t.dead, t.seed || t.at)).join("")}</span>` : ""}</span>
         <button class="btn tint" id="h-grow" style="--sc:#3f7a32">${grow ? "See my human" : "Grow a human"}</button></section>
       <div class="shelf"><aside class="folders${ui.foldersShown ? "" : " closed"}" id="folders" aria-label="Folders">${folderTree()}</aside><div>
@@ -2460,6 +2460,11 @@ ${notes || "(see the attached photos)"}`;
       if (c) c.textContent = fmtT(Math.ceil(growLeft() / 1000));
       if (s) s.innerHTML = treeSVG(grow.type, p, false, grow.start);
       if (inf && i !== lastStage) { inf.innerHTML = stageInfo(p); lastStage = i; }
+    } else { // keep the front page band moving too
+      const pic = $("gb-pic"), txt = $("gb-txt");
+      if (pic || txt) { const p = growProgress(), S = STAGES[stageOf(p).i];
+        if (pic) pic.innerHTML = treeSVG(grow.type, p, false, grow.start);
+        if (txt) txt.textContent = `Now: ${S.name} (${S.age}). ${fmtT(Math.ceil(growLeft() / 1000))} left.`; }
     }
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) growTick(); });
