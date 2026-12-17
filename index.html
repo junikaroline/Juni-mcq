@@ -462,6 +462,8 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
 #nav-login .av { width: 20px; height: 20px; border-radius: 50%; background: var(--artery); color: #fff; display: grid; place-items: center; font-size: .7rem; font-weight: 800; overflow: hidden; }
 #nav-login .av img { width: 100%; height: 100%; object-fit: cover; }
 .testsetup { gap: 12px; }
+.seg.scopes { flex-wrap: wrap; border-radius: 16px; }
+.seg.scopes .ct { opacity: .65; font-size: .75rem; margin-left: 4px; }
 .testsetup .nrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .ncustom { font-size: .85rem; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
 .ncustom input { width: 84px; font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
@@ -477,6 +479,23 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
 .pill { font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); }
 .pill.g { background: var(--good-bg); color: var(--good); } .pill.p { background: var(--miss-bg); color: var(--miss); } .pill.b { background: var(--bad-bg); color: var(--bad); }
 .sc-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.themebtn { order: 99; }
+.finishbox { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 18px 20px; margin-top: 6px; border-radius: 18px; border: 2px dashed var(--tc, var(--sc)); background: var(--surface); }
+.finishbox div { display: grid; gap: 2px; } .finishbox b { font-family: var(--display); font-weight: 400; font-size: 1.6rem; } .finishbox span { color: var(--muted); font-size: .9rem; }
+.btn.big { padding: 12px 34px; font-size: 1.05rem; }
+.reveal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: rgba(8, 14, 12, .6); backdrop-filter: blur(6px); }
+.rv-card { position: relative; width: min(420px, 100%); background: var(--surface); color: var(--ink); border-radius: 24px; padding: 26px 22px; display: grid; gap: 8px; justify-items: center; text-align: center; box-shadow: var(--shadow); }
+.rv-ring { width: 180px; height: 180px; max-width: 100%; }
+.rv-pct { position: absolute; top: 100px; left: 0; right: 0; font-family: var(--display); font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.rv-card h3 { font-family: var(--display); font-weight: 400; font-size: 1.9rem; margin-top: 4px; }
+.rv-card p { margin: 0; color: var(--muted); }
+.rv-card .btn { margin-top: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { animation: rvfade .25s ease; } .reveal .rv-card { animation: rvpop .45s cubic-bezier(.2,1.4,.4,1); }
+  .reveal.out { opacity: 0; transition: opacity .2s; }
+  .reveal.done .rv-pct { animation: rvbump .35s ease; }
+  @keyframes rvfade { from { opacity: 0; } } @keyframes rvpop { from { transform: scale(.85); opacity: 0; } } @keyframes rvbump { 50% { transform: scale(1.12); } }
+}
 .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 6px 0 4px; }
 .plan { border: 1px solid var(--line); border-radius: 16px; padding: 16px; background: var(--surface); display: grid; gap: 6px; }
 .plan.best { border-color: var(--vein); box-shadow: 0 0 0 1px var(--vein) inset; }
@@ -505,6 +524,7 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
 <header class="top"><div class="wrap">
   <button class="brand" id="brand" aria-label="Juni Karoline MCQ home"><span class="n">Juni Karoline</span><span class="m">MCQ</span></button>
   <nav class="nav">
+    <button class="btn ghost small themebtn" id="nav-theme" type="button" aria-label="Switch between light and dark mode"></button>
     <span class="sync" id="sync"><i></i><span id="sync-t">Questions on this device</span></span>
     <button class="btn ghost small" id="nav-home">Subjects</button>
     <button class="btn ghost small" id="nav-stats">Statistics</button>
@@ -542,6 +562,14 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
   let editing = null; // question being edited in the form
   const saveProgress = () => store(KEY + "-progress", progress);
   const saveUi = () => store(KEY + "-ui", ui);
+  const sysDark = () => !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  function applyTheme(t) {
+    const dark = t ? t === "dark" : sysDark();
+    if (t) document.documentElement.setAttribute("data-theme", t); else document.documentElement.removeAttribute("data-theme");
+    const b = $("nav-theme"); if (b) { b.innerHTML = dark ? '<span aria-hidden="true">☀</span> Light' : '<span aria-hidden="true">☾</span> Dark'; b.title = dark ? "Switch to light mode" : "Switch to dark mode"; }
+  }
+  { let t = null; try { t = localStorage.getItem(KEY + "-theme"); } catch (e) {} applyTheme(t);
+    $("nav-theme").onclick = () => { const dark = document.documentElement.getAttribute("data-theme") ? document.documentElement.getAttribute("data-theme") === "dark" : sysDark(); const n = dark ? "light" : "dark"; try { localStorage.setItem(KEY + "-theme", n); } catch (e) {} applyTheme(n); }; }
   let tests = load(KEY + "-tests", {});
   let testHist = load(KEY + "-testhist", []);
   const saveTests = () => { store(KEY + "-tests", tests); store(KEY + "-testhist", testHist); };
@@ -916,6 +944,9 @@ footer { color: var(--muted); font-size: .8rem; padding-block: 0 40px; }
 
   // ---- subject ----
   function shuffle(n) { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function testPool(s, ex, scope) { const typ = (x) => !ui.qtype || ui.qtype === "all" || (x.type || "mcq") === ui.qtype;
+    const base = scope === "every" ? SUBJECTS.flatMap(allQs) : scope === "subject" ? allQs(s) : examQs(ex); return base.filter(typ); }
+  function pickFrom(pool, n) { return shuffle(pool.length).slice(0, n || 20).map((i) => pool[i].id); }
   function pickMix(ex, n) { const q = examQs(ex).filter((x) => !ui.qtype || ui.qtype === "all" || (x.type || "mcq") === ui.qtype); return shuffle(q.length).slice(0, n || 20).map((i) => q[i].id); }
   function grade(q, sel) { const right = sel.filter((i) => q.a.includes(i)).length, wrong = sel.length - right; if (!wrong && right === q.a.length) return "good"; return right > 0 ? "part" : "bad"; }
   function currentExam(s) {
@@ -1329,37 +1360,68 @@ My notes:
       </div></section>`;
   }
   function renderTestSetup(s, ex, tkey) {
-    const box = $("topic"), max = examQs(ex).filter((x) => !ui.qtype || ui.qtype === "all" || (x.type || "mcq") === ui.qtype).length;
+    const box = $("topic"), scope = ui.testScope || "exam", max = testPool(s, ex, scope).length;
     let n = Math.min(ui.testN || 20, max);
+    const scopes = [["exam", "This exam: " + ex.name, examQs(ex).length], ["subject", "All exams in " + s.name, allQs(s).length], ["every", "Every subject", SUBJECTS.reduce((a, x) => a + x.count, 0)]].filter((x, i) => i === 0 || (i === 1 ? s.exams.length > 1 : true));
     const presets = [10, 20, 30, 50, 100].filter((k) => k < max);
     const hist = testHist.filter((h) => h.k === tkey).slice(-5).reverse();
     box.style.setProperty("--tc", s.color);
-    box.innerHTML = `<div class="thead testsetup"><span class="eyebrow">Exam test</span><h2>${esc(ex.name)}</h2>
-        <p>Random questions from this exam only. Answer each one and press Check. You get your score at the end.</p>
+    box.innerHTML = `<div class="thead testsetup"><span class="eyebrow">Exam test</span><h2>${esc(scope === "every" ? "Every subject" : scope === "subject" ? "All " + s.name + " exams" : ex.name)}</h2>
+        <p>Random questions from the questions you choose below. Answer each one and press Check. You get your score at the end.</p>
+        <div class="field"><span class="lbl">Take questions from</span>
+          <div class="seg scopes" role="group" aria-label="Where questions come from">${scopes.map(([k, label, c]) => `<button type="button" data-ts="${k}" aria-pressed="${k === scope}">${esc(label)} <span class="ct">${c}</span></button>`).join("")}</div>
+        </div>
         <div class="field"><span class="lbl">How many questions?</span>
           <div class="nrow"><div class="seg" role="group" aria-label="Number of questions">${presets.map((k) => `<button type="button" data-tn="${k}" aria-pressed="${k === n}">${k}</button>`).join("")}<button type="button" data-tn="${max}" aria-pressed="${n === max}">All ${max}</button></div>
           <label class="ncustom">or type <input type="number" id="t-n" min="1" max="${max}" value="${n}" inputmode="numeric"></label></div>
         </div>
         <div><button class="btn tint" id="t-start">Start test with <span id="t-nn">${n}</span> questions</button></div>
-        ${hist.length ? `<div class="thist"><span class="glabel">Your last tests</span>${hist.map((h) => `<div><b>${h.pct}%</b> · ${h.good}/${h.n} correct · ${fmtTime(h.sec)} · ${new Date(h.at).toLocaleDateString()}</div>`).join("")}</div>` : ""}
+        ${hist.length ? `<div class="thist"><span class="glabel">Your last tests</span>${hist.map((h) => `<div><b>${h.pct}%</b> · ${h.good}/${h.n} correct${h.sc && h.sc !== "exam" ? (h.sc === "every" ? " · every subject" : " · all exams") : ""} · ${fmtTime(h.sec)} · ${new Date(h.at).toLocaleDateString()}</div>`).join("")}</div>` : ""}
       </div>`;
     const setN = (v) => { n = Math.max(1, Math.min(max, Math.round(+v) || 1)); $("t-nn").textContent = n; box.querySelectorAll("[data-tn]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.tn === n)); };
     box.querySelectorAll("[data-tn]").forEach((b) => b.onclick = () => { setN(b.dataset.tn); $("t-n").value = n; });
     $("t-n").oninput = (e) => { if (e.target.value) setN(e.target.value); };
+    box.querySelectorAll("[data-ts]").forEach((b) => b.onclick = () => { ui.testScope = b.dataset.ts; saveUi(); renderTestSetup(s, ex, tkey); });
     $("t-start").onclick = () => {
       ui.testN = n; saveUi();
-      const ids = pickMix(ex, n);
+      const ids = pickFrom(testPool(s, ex, scope), n);
       ids.forEach((id) => { delete progress[id]; delete pending[id]; delete order[id]; });
       saveProgress();
-      tests[tkey] = { ids, at: Date.now(), done: false }; saveTests();
+      tests[tkey] = { ids, at: Date.now(), done: false, scope }; saveTests();
       renderTopic(s, ex, tkey, "mix"); box.scrollIntoView({ block: "start" }); window.scrollBy(0, -70);
     };
+  }
+  function revealScore(sc, sec) {
+    const old = document.querySelector(".reveal"); if (old) old.remove();
+    const R = 70, C = 2 * Math.PI * R, col = sc.pct >= 75 ? "var(--good)" : sc.pct >= 50 ? "var(--miss)" : "var(--bad)";
+    const ov = document.createElement("div"); ov.className = "reveal"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Your score");
+    ov.innerHTML = `<div class="rv-card">
+      <span class="eyebrow">Your score</span>
+      <svg viewBox="0 0 180 180" class="rv-ring" aria-hidden="true"><circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="14"/><circle id="rv-arc" cx="90" cy="90" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 ${C}" transform="rotate(-90 90 90)"/></svg>
+      <div class="rv-pct" id="rv-pct">0%</div>
+      <h3>${sc.good} of ${sc.total} correct</h3>
+      <p>${esc(verdictFor(sc.pct))}</p>
+      <div class="sc-pills" style="justify-content:center"><span class="pill g">✓ ${sc.good} correct</span><span class="pill p">◐ ${sc.part} partly right</span><span class="pill b">✕ ${sc.bad} wrong</span>${sc.total - sc.done ? `<span class="pill">${sc.total - sc.done} skipped</span>` : ""}<span class="pill">⏱ ${fmtTime(sec)}</span></div>
+      <button class="btn tint" id="rv-close">See my answers</button></div>`;
+    document.body.appendChild(ov);
+    const close = () => { ov.classList.add("out"); setTimeout(() => ov.remove(), 200); document.removeEventListener("keydown", onKey); };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    ov.onclick = (e) => { if (e.target === ov) close(); };
+    $("rv-close").onclick = close; $("rv-close").focus();
+    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dur = reduce ? 0 : 1400, t0 = performance.now();
+    const step = (now) => { const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3), v = sc.pct * e;
+      const arc = $("rv-arc"), pc = $("rv-pct"); if (!arc) return;
+      arc.setAttribute("stroke-dasharray", `${C * v / 100} ${C}`); pc.textContent = Math.round(v) + "%";
+      if (k < 1) requestAnimationFrame(step); else ov.classList.add("done"); };
+    setTimeout(() => requestAnimationFrame(step), reduce ? 0 : 350);
   }
   function finishTest(s, ex, tkey) {
     const T = tests[tkey]; if (!T || T.done) return;
     const sc = scoreOf(T.ids.map((id) => QMAP[id]).filter(Boolean));
     T.done = true; T.end = Date.now();
-    testHist.push({ k: tkey, n: sc.total, good: sc.good, part: sc.part, pct: sc.pct, sec: (T.end - T.at) / 1000, at: T.end });
+    testHist.push({ k: tkey, sc: T.scope || "exam", n: sc.total, good: sc.good, part: sc.part, pct: sc.pct, sec: (T.end - T.at) / 1000, at: T.end });
     if (testHist.length > 200) testHist = testHist.slice(-200);
     saveTests();
   }
@@ -1374,13 +1436,13 @@ My notes:
     const box = $("topic");
     box.style.setProperty("--tc", t.color || s.color);
     box.innerHTML = `
-      <div class="thead"><h2>${esc(t.title)}</h2><p>${tsel === "mix" ? (() => { const sc = scoreOf(base); return `Exam test · ${base.length} questions · answered <b>${sc.done}</b> of ${base.length}`; })() : base.length + " question" + (base.length === 1 ? "" : "s") + " · " + esc(ex.name)}</p>
+      <div class="thead"><h2>${esc(t.title)}</h2><p>${tsel === "mix" ? (() => { const sc = scoreOf(base); return `${tests[tkey].scope === "every" ? "Test from every subject" : tests[tkey].scope === "subject" ? "Test from all " + esc(s.name) + " exams" : "Exam test"} · ${base.length} questions · answered <b>${sc.done}</b> of ${base.length}`; })() : base.length + " question" + (base.length === 1 ? "" : "s") + " · " + esc(ex.name)}</p>
         ${recap ? `<details class="recap"><summary>Quick recap before you start</summary><div class="recap-grid">${recap}</div></details>` : ""}
-        ${tsel === "mix" ? `<div class="sd-tools"><div class="track tbar" aria-hidden="true"><span style="width:${base.length ? 100 * scoreOf(base).done / base.length : 0}%;background:var(--tc)"></span></div>${tests[tkey].done ? "" : `<button class="btn small tint" id="t-finish">Finish and see my score</button>`}<button class="btn small ghost" id="newmix">New test</button></div>` : `<div class="sd-tools"><button class="btn small tint" id="sd-add">+ Add a question here</button><button class="btn small ghost" id="sd-up">⤒ Upload a file here</button>${t.custom ? `<span id="sd-zone" style="display:inline-flex;gap:6px;flex-wrap:wrap"><button class="btn small ghost" id="sd-ren">✎ Rename subdeck</button><button class="btn small ghost" id="sd-del" style="color:var(--bad)">Delete subdeck</button></span>` : ""}</div>`}
+        ${tsel === "mix" ? `<div class="sd-tools"><div class="track tbar" aria-hidden="true"><span style="width:${base.length ? 100 * scoreOf(base).done / base.length : 0}%;background:var(--tc)"></span></div>${tests[tkey].done ? "" : `<button class="btn small tint" id="t-finish">Finish</button>`}<button class="btn small ghost" id="newmix">New test</button></div>` : `<div class="sd-tools"><button class="btn small tint" id="sd-add">+ Add a question here</button><button class="btn small ghost" id="sd-up">⤒ Upload a file here</button>${t.custom ? `<span id="sd-zone" style="display:inline-flex;gap:6px;flex-wrap:wrap"><button class="btn small ghost" id="sd-ren">✎ Rename subdeck</button><button class="btn small ghost" id="sd-del" style="color:var(--bad)">Delete subdeck</button></span>` : ""}</div>`}
       </div>
       <div class="qs">${list.length ? list.map(cardHtml).join("") : `<div class="empty">${base.length ? emptyMsg : "This subdeck is empty. Press \u201c+ Add a question here\u201d to write its first question."}</div>`}</div>
       ${(() => { const sc = scoreOf(base);
-        if (tsel === "mix") { const T = tests[tkey]; return T.done ? scoreCardHtml(sc, "Your exam test score", `<span class="pill">⏱ ${fmtTime(((T.end || Date.now()) - T.at) / 1000)}</span>`) + `<div class="sc-actions">${sc.good < sc.total ? `<button class="btn small" id="t-review">Show only my mistakes</button>` : ""}<button class="btn small tint" id="t-again">Take a new test</button></div>` : ""; }
+        if (tsel === "mix") { const T = tests[tkey]; return T.done ? scoreCardHtml(sc, "Your exam test score", `<span class="pill">⏱ ${fmtTime(((T.end || Date.now()) - T.at) / 1000)}</span>`) + `<div class="sc-actions">${sc.good < sc.total ? `<button class="btn small" id="t-review">Show only my mistakes</button>` : ""}<button class="btn small tint" id="t-again">Take a new test</button></div>` : `<section class="finishbox" id="finishbox"><div><b>${sc.done === sc.total ? "All done!" : "Answered " + sc.done + " of " + sc.total}</b><span>${sc.done === sc.total ? "Press Finish to see your score." : "Questions you skip count as wrong."}</span></div><button class="btn tint big" id="t-finish2">Finish</button></section>`; }
         return base.length && sc.done === base.length ? scoreCardHtml(sc, "Your score for " + t.title) : ""; })()}
       <nav class="tnav">
         ${tsel === "mix" ? "<span></span>" : `<button class="btn" id="prev" ${idx <= 0 ? "disabled" : ""}>← Previous topic</button>
@@ -1390,7 +1452,9 @@ My notes:
     if ($("newmix")) $("newmix").onclick = () => { delete tests[tkey]; saveTests(); renderTopic(s, ex, tkey, tsel); };
     if ($("t-again")) $("t-again").onclick = () => { delete tests[tkey]; saveTests(); ui.filter = "all"; saveUi(); renderSubject(s.id); $("topic").scrollIntoView({ block: "start" }); window.scrollBy(0, -70); };
     if ($("t-review")) $("t-review").onclick = () => { ui.filter = "wrong"; saveUi(); renderSubject(s.id); };
-    if ($("t-finish")) $("t-finish").onclick = () => { finishTest(s, ex, tkey); renderSubject(s.id); const c = $("scorecard"); if (c) { c.scrollIntoView({ block: "center" }); } };
+    const doFinish = () => { finishTest(s, ex, tkey); renderSubject(s.id); const c = $("scorecard"); if (c) c.scrollIntoView({ block: "center" }); revealScore(scoreOf(tests[tkey].ids.map((id) => QMAP[id]).filter(Boolean)), (tests[tkey].end - tests[tkey].at) / 1000); };
+    if ($("t-finish")) $("t-finish").onclick = doFinish;
+    if ($("t-finish2")) $("t-finish2").onclick = doFinish;
     const move = (d) => { ui.topic[tkey] = ex.topics[idx + d].id; saveUi(); renderSubject(s.id); $("topic").scrollIntoView({ block: "start" }); window.scrollBy(0, -70); };
     if ($("prev")) { $("prev").onclick = () => move(-1); $("next").onclick = () => move(1); }
     if ($("sd-up")) $("sd-up").onclick = () => { uploadPanel(s, ex, t.title); window.scrollTo({ top: 0, behavior: "smooth" }); };
@@ -1557,9 +1621,9 @@ My notes:
       logActivity("a", 1); if (progress[id].r === "good") logActivity("g", 1);
       let justFinished = false;
       { const r = route(); if (r.v === "subject") { const s = SUBJECTS.find((x) => x.id === r.id), ex = s && currentExam(s), tkey = s && ex ? s.id + "/" + ex.id : null, T = tkey && tests[tkey];
-        if (T && !T.done && ui.topic[tkey] === "mix" && T.ids.includes(id) && T.ids.every((x) => progress[x])) { finishTest(s, ex, tkey); justFinished = true; } } }
+        if (T && !T.done && ui.topic[tkey] === "mix" && T.ids.includes(id) && T.ids.every((x) => progress[x])) { justFinished = true; } } }
       redrawCard(id, true); refreshCounts();
-      if (justFinished) { const c = $("scorecard"); if (c) setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), 250); }
+      if (justFinished) { const c = $("finishbox"); if (c) setTimeout(() => c.scrollIntoView({ block: "center", behavior: "smooth" }), 250); }
     });
     root.querySelectorAll("[data-retry]").forEach((b) => b.onclick = () => {
       const id = b.dataset.retry; delete progress[id]; pending[id] = []; order[id] = shuffle(QMAP[id].o.length); delete flipped[id]; delete revealed[id]; delete pendText[id]; activeCard = id; saveProgress();
